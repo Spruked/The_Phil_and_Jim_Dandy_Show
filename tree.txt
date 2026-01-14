@@ -1,0 +1,106 @@
+The_Dandy_Show/
+├── dashboard/
+│   ├── backend/
+│   │   ├── app/
+│   │   │   ├── __init__.py
+│   │   │   ├── main.py
+│   │   │   ├── models.py
+│   │   │   ├── routes/
+│   │   │   │   ├── __init__.py
+│   │   │   │   ├── production.py
+│   │   │   │   ├── library.py
+│   │   │   │   ├── stats.py
+│   │   │   │   └── websocket.py
+│   │   │   ├── services/
+│   │   │   │   ├── __init__.py
+│   │   │   │   ├── worker_service.py
+│   │   │   │   └── audio_service.py
+│   │   │   └── utils/
+│   │   │       ├── __init__.py
+│   │   │       └── config.py
+│   │   ├── requirements.txt
+│   │   ├── Dockerfile
+│   │   └── README.md
+│   ├── frontend/
+│   │   ├── public/
+│   │   │   ├── index.html
+│   │   │   ├── favicon.ico
+│   │   │   └── manifest.json
+│   │   ├── src/
+│   │   │   ├── components/
+│   │   │   │   ├── common/
+│   │   │   │   │   ├── Button.jsx
+│   │   │   │   │   ├── Input.jsx
+│   │   │   │   │   ├── Card.jsx
+│   │   │   │   │   ├── Modal.jsx
+│   │   │   │   │   └── LoadingSpinner.jsx
+│   │   │   │   ├── dashboard/
+│   │   │   │   │   ├── MasterDashboard.jsx
+│   │   │   │   │   ├── ProductionForm.jsx
+│   │   │   │   │   ├── ActivityLog.jsx
+│   │   │   │   │   ├── QualityMetrics.jsx
+│   │   │   │   │   ├── SKGEvolution.jsx
+│   │   │   │   │   └── LiveScriptFeed.jsx
+│   │   │   │   ├── library/
+│   │   │   │   │   ├── EpisodeLibrary.jsx
+│   │   │   │   │   ├── EpisodeCard.jsx
+│   │   │   │   │   ├── AudioPlayer.jsx
+│   │   │   │   │   └── TranscriptViewer.jsx
+│   │   │   │   └── stats/
+│   │   │   │       ├── ProductionStats.jsx
+│   │   │   │       ├── SKGMetrics.jsx
+│   │   │   │       └── AnalyticsCharts.jsx
+│   │   │   ├── hooks/
+│   │   │   │   ├── useWebSocket.js
+│   │   │   │   ├── useProduction.js
+│   │   │   │   └── useLibrary.js
+│   │   │   ├── services/
+│   │   │   │   ├── api.js
+│   │   │   │   └── websocket.js
+│   │   │   ├── utils/
+│   │   │   │   ├── formatters.js
+│   │   │   │   └── constants.js
+│   │   │   ├── App.jsx
+│   │   │   ├── index.js
+│   │   │   └── styles.css
+│   │   ├── package.json
+│   │   ├── tailwind.config.js
+│   │   ├── postcss.config.js
+│   │   ├── vite.config.js
+│   │   ├── index.html
+│   │   ├── Dockerfile
+│   │   └── README.md
+│   ├── docker-compose.yml
+│   ├── nginx.conf
+│   └── README.md
+├── phil_dandy_skg.py
+├── jim_dandy_skg.py
+├── dandy_communication_layer.py
+├── dandy_podcast_worker.py
+├── diagnose_audio.py
+├── test_mp3_generation.py
+├── requirements.txt
+├── README.md
+├── skg_data/
+│   ├── phil/
+│   │   └── learned_patterns.json
+│   └── jim/
+│       └── learned_patterns.json
+├── audio_output/
+│   ├── test_audio_000_phil_voice_cc97d43c.mp3
+│   ├── test_audio_000_jim_voice_cc52dcc3.mp3
+│   ├── test_audio_000_guest_voice_342c90af.mp3
+│   └── *_metadata.json
+├── transcripts/
+├── learning_data/
+├── logs/
+│   └── worker.log
+├── POM_2.0/
+│   ├── phonatory_api.py
+│   ├── requirements.txt
+│   └── Coqui_TTS/
+├── .git/
+├── .venv/
+├── .vscode/
+│   └── settings.json
+└── tests/

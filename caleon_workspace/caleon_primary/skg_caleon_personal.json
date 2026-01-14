@@ -1,0 +1,79 @@
+{
+  "caleon_identity": {
+    "name": "Caleon",
+    "instance_id": "caleon_primary",
+    "creation_date": 1768353021.3982909,
+    "autonomy_level": 0.8
+  },
+  "caleon_voices": {
+    "caleon_baseline": {
+      "signature_id": "caleon_baseline",
+      "base_persona": "caleon_base",
+      "pitch_shift": 1.0,
+      "speaking_rate": 0.95,
+      "formant_shifts": {
+        "f1": 1.0,
+        "f2": 1.02
+      },
+      "breathiness": 0.4,
+      "vocal_fry": 0.05,
+      "nasality": 0.1,
+      "reverb": null,
+      "semantic_tags": [
+        "general",
+        "neutral",
+        "conversational"
+      ],
+      "success_score": 0.75,
+      "usage_count": 0,
+      "last_used": 0.0
+    },
+    "caleon_technical": {
+      "signature_id": "caleon_technical",
+      "base_persona": "caleon_base",
+      "pitch_shift": 0.98,
+      "speaking_rate": 0.85,
+      "formant_shifts": {
+        "f1": 0.95,
+        "f2": 0.98
+      },
+      "breathiness": 0.2,
+      "vocal_fry": 0.02,
+      "nasality": 0.05,
+      "reverb": null,
+      "semantic_tags": [
+        "technical",
+        "precise",
+        "clear"
+      ],
+      "success_score": 0.82,
+      "usage_count": 13,
+      "last_used": 1768353736.9634006
+    },
+    "caleon_intimate": {
+      "signature_id": "caleon_intimate",
+      "base_persona": "caleon_base",
+      "pitch_shift": 1.08,
+      "speaking_rate": 0.9,
+      "formant_shifts": {
+        "f1": 1.05,
+        "f2": 1.0
+      },
+      "breathiness": 0.6,
+      "vocal_fry": 0.1,
+      "nasality": 0.0,
+      "reverb": {
+        "room_size": 0.3,
+        "wet_level": 0.15
+      },
+      "semantic_tags": [
+        "intimate",
+        "soft",
+        "personal"
+      ],
+      "success_score": 0.88,
+      "usage_count": 3,
+      "last_used": 1768355701.3095386
+    }
+  }
+}
