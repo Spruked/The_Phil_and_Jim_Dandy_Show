@@ -1,0 +1,188 @@
+{
+  "conversation_transcript": [
+    {
+      "speaker": "Phil",
+      "text": "Okay, but have you considered... {creative_solution}?",
+      "emotional_state": {
+        "enthusiasm": 8,
+        "brotherly_affection": 9,
+        "frustration_tolerance": 3,
+        "comedic_confidence": 7
+      },
+      "timestamp": "2026-01-30T11:19:23.679285"
+    },
+    {
+      "speaker": "Jim",
+      "text": "I'm with you on the enthusiasm, but let's be practical.",
+      "emotional_state": {
+        "pragmatism": 10,
+        "exasperation_tolerance": 4,
+        "brotherly_affection": 8,
+        "skepticism": 8
+      },
+      "brotherly_dynamic": "neutral",
+      "timestamp": "2026-01-30T11:19:23.679285"
+    },
+    {
+      "speaker": "Phil",
+      "text": "You know what, Jim? I think we're looking at this from the wrong angle entirely!",
+      "emotional_state": {
+        "enthusiasm": 10,
+        "brotherly_affection": 10,
+        "frustration_tolerance": 3,
+        "comedic_confidence": 7
+      },
+      "timestamp": "2026-01-30T11:19:23.680289"
+    },
+    {
+      "speaker": "Jim",
+      "text": "I hear what you're saying, Phil, but let's think this through...",
+      "emotional_state": {
+        "pragmatism": 9,
+        "exasperation_tolerance": 4,
+        "brotherly_affection": 9,
+        "skepticism": 8
+      },
+      "timestamp": "2026-01-30T11:19:23.680289"
+    },
+    {
+      "speaker": "Phil",
+      "text": "You know what, Jim? I think we're looking at this from the wrong angle entirely!",
+      "emotional_state": {
+        "enthusiasm": 10,
+        "brotherly_affection": 10,
+        "frustration_tolerance": 3,
+        "comedic_confidence": 7
+      },
+      "timestamp": "2026-01-30T11:19:23.680289"
+    },
+    {
+      "speaker": "Jim",
+      "text": "You make a good point, but have you considered... You know?",
+      "emotional_state": {
+        "pragmatism": 9,
+        "exasperation_tolerance": 4,
+        "brotherly_affection": 8,
+        "skepticism": 8
+      },
+      "timestamp": "2026-01-30T11:19:23.680289"
+    }
+  ],
+  "voice_direction": {
+    "Phil": {
+      "rate": 300,
+      "pitch": 120,
+      "volume": 1.0,
+      "emotion": "enthusiastic"
+    },
+    "Jim": {
+      "rate": 90,
+      "pitch": 85,
+      "volume": 0.8,
+      "emotion": "measured"
+    }
+  },
+  "flow_analysis": {
+    "total_exchanges": 6,
+    "speaker_distribution": {
+      "Phil": 3,
+      "Jim": 3,
+      "Unknown": 0
+    },
+    "emotional_arc": [
+      {
+        "exchange": 0,
+        "speaker": "Phil",
+        "state": {
+          "enthusiasm": 8,
+          "brotherly_affection": 9,
+          "frustration_tolerance": 3,
+          "comedic_confidence": 7
+        }
+      },
+      {
+        "exchange": 1,
+        "speaker": "Jim",
+        "state": {
+          "pragmatism": 10,
+          "exasperation_tolerance": 4,
+          "brotherly_affection": 8,
+          "skepticism": 8
+        }
+      },
+      {
+        "exchange": 2,
+        "speaker": "Phil",
+        "state": {
+          "enthusiasm": 10,
+          "brotherly_affection": 10,
+          "frustration_tolerance": 3,
+          "comedic_confidence": 7
+        }
+      },
+      {
+        "exchange": 3,
+        "speaker": "Jim",
+        "state": {
+          "pragmatism": 9,
+          "exasperation_tolerance": 4,
+          "brotherly_affection": 9,
+          "skepticism": 8
+        }
+      },
+      {
+        "exchange": 4,
+        "speaker": "Phil",
+        "state": {
+          "enthusiasm": 10,
+          "brotherly_affection": 10,
+          "frustration_tolerance": 3,
+          "comedic_confidence": 7
+        }
+      },
+      {
+        "exchange": 5,
+        "speaker": "Jim",
+        "state": {
+          "pragmatism": 9,
+          "exasperation_tolerance": 4,
+          "brotherly_affection": 8,
+          "skepticism": 8
+        }
+      }
+    ],
+    "avg_response_length": 65.16666666666667,
+    "interruption_patterns": []
+  },
+  "humor_peaks": [
+    {
+      "exchange_index": 2,
+      "speaker": "Phil",
+      "factors": [
+        "personal_banter"
+      ],
+      "preview": "You know what, Jim? I think we're looking at this ..."
+    },
+    {
+      "exchange_index": 3,
+      "speaker": "Jim",
+      "factors": [
+        "personal_banter"
+      ],
+      "preview": "I hear what you're saying, Phil, but let's think t..."
+    },
+    {
+      "exchange_index": 4,
+      "speaker": "Phil",
+      "factors": [
+        "personal_banter"
+      ],
+      "preview": "You know what, Jim? I think we're looking at this ..."
+    }
+  ],
+  "quality_metrics": {
+    "exchange_count": 6,
+    "humor_density": 0.5,
+    "speaker_balance": 1.0
+  }
+}

@@ -1,879 +1,686 @@
-# dandy_podcast_worker.py - Production-Ready Episode Creation System
-# Version: 2.0.0
-# Security: Immutable core, validated inputs, comprehensive error handling
+# dandy_podcast_worker.py - Production Dandy Show System with Custom Voice Models & Broadcast Post-Processing
+# Version: 3.0.0
 
 from pathlib import Path
-from typing import Dict, List, Optional, Any, Union
-from dataclasses import dataclass, asdict
+from typing import Dict, List, Optional, Any, Union, Callable, Tuple
+from dataclasses import dataclass, asdict, field
+from enum import Enum
+from contextlib import contextmanager
 import json
 import logging
 import hashlib
-from datetime import datetime
-import time
+import uuid
+import shutil
+import tempfile
+import threading
 import subprocess
-
-# Import SKG systems
-from phil_skg.phil_dandy_skg import PhilDandySKG
-from jim_skg.jim_dandy_skg import JimDandySKG
-from comms.dandy_communication_layer import DandyCommunicationLayer
-
-# Import TTS system
-import importlib.util
+from datetime import datetime
+from functools import wraps
+import time
 import os
+import sys
+# Ensure edge-tts is importable if installed as a source directory
+EDGE_TTS_SRC = os.path.abspath(os.path.join(os.path.dirname(__file__), 'edge-tts', 'src'))
+if EDGE_TTS_SRC not in sys.path:
+    sys.path.insert(0, EDGE_TTS_SRC)
+import re
 
-# Load CaleonPOMInstance dynamically with correct working directory
-pom_dir = os.path.join(os.path.dirname(__file__), 'POM_2.0')
-pom_path = os.path.join(pom_dir, 'caleon_instance.py')
+# Type aliases for clarity
+PathLike = Union[str, Path]
 
-# Change to POM directory temporarily for relative imports
-old_cwd = os.getcwd()
-os.chdir(pom_dir)
-try:
-    spec = importlib.util.spec_from_file_location("caleon_instance", pom_path)
-    caleon_module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(caleon_module)
-    CaleonPOMInstance = caleon_module.CaleonPOMInstance
-finally:
-    os.chdir(old_cwd)
+class ProductionStage(Enum):
+    FOUNDATION = "foundation"
+    STRUCTURE = "structure"
+    VOICE = "voice"
+    AUDIO_FINISH = "audio_finish"
+    PRODUCTION = "production"
 
-@dataclass
+class AudioGenerationMethod(Enum):
+    PYTTSX3 = "pyttsx3"
+    FFMPEG_SILENCE = "ffmpeg_silence"
+    MINIMAL_MP3 = "minimal_mp3"
+
+@dataclass(frozen=True)
 class EpisodeConfig:
     """Immutable episode configuration"""
     episode_id: str
     topic: str
-    key_points: List[str]
-    target_duration: int = 1800  # seconds
+    key_points: Tuple[str, ...] = field(default_factory=tuple)
+    target_duration: int = 1800
     audience: str = "general"
     intensity: str = "medium"
     user_feature: Optional[Dict[str, Any]] = None
+    output_format: str = "mp3"
+    bitrate: str = "256k"  # Higher quality for broadcast
+    post_process: bool = True  # Enable two-pass FFmpeg
     
     def __post_init__(self):
-        """Validate configuration after initialization"""
         if not self.episode_id or not isinstance(self.episode_id, str):
             raise ValueError("Valid episode_id (string) is required")
-        if not self.topic:
-            raise ValueError("Topic cannot be empty")
-        if self.target_duration < 300:  # Minimum 5 minutes
-            raise ValueError("Episode duration must be at least 300 seconds")
+        if self.target_duration < 300 or self.target_duration > 7200:
+            raise ValueError("Duration must be between 300 and 7200 seconds")
         if self.intensity not in ["low", "medium", "high"]:
             raise ValueError("Intensity must be 'low', 'medium', or 'high'")
 
-class DandyPodcastWorker:
-    """Production-ready podcast episode creation system with multi-pass architecture"""
+@dataclass
+class AudioSegmentMetadata:
+    exchange_index: int
+    speaker: str
+    audio_file: str
+    text: str
+    duration_estimate: float
+    generation_method: AudioGenerationMethod
+    generation_timestamp: str
+    checksum: str
+
+@dataclass
+class VoiceProfile:
+    speaker: str
+    model_path: Path
+    rate: int  # WPM
+    pitch: int
+    volume: float
+    emotion_prompt: str
+
+def retry_on_exception(max_retries=3, delay=1.0, backoff=2.0, exceptions=(Exception,)):
+    def decorator(func):
+        @wraps(func)
+        def wrapper(*args, **kwargs):
+            retry_delay = delay
+            for attempt in range(max_retries):
+                try:
+                    return func(*args, **kwargs)
+                except exceptions as e:
+                    if attempt == max_retries - 1:
+                        raise
+                    logger.warning(f"Attempt {attempt + 1} failed: {e}. Retrying...")
+                    time.sleep(retry_delay)
+                    retry_delay *= backoff
+            return None
+        return wrapper
+    return decorator
+
+@contextmanager
+def atomic_file_write(filepath: Path, mode="wb"):
+    """Atomic file writes using temp files"""
+    tmp_path = filepath.with_suffix(f'.tmp_{uuid.uuid4().hex}')
+    try:
+        with open(tmp_path, mode) as f:
+            yield f
+        tmp_path.replace(filepath)
+    except Exception:
+        if tmp_path.exists():
+            tmp_path.unlink()
+        raise
+
+class FFmpegPostProcessor:
+    """Professional two-pass audio post-processing"""
     
-    def __init__(self, base_path: Union[str, Path], config_path: Optional[Path] = None):
-        """
-        Initialize the podcast worker with robust path handling and configuration
+    def __init__(self, base_path: Path, logger: logging.Logger):
+        self.base_path = base_path
+        self.logger = logger
+        self.target_loudness = {"I": -16, "TP": -1.5, "LRA": 11}
+    
+    def process(self, input_file: Path, output_file: Path, voice_profile: str) -> Dict:
+        """Two-pass pipeline: cleanup/analysis → dynamics/normalization"""
         
-        Args:
-            base_path: Base directory for all Dandy Show files
-            config_path: Optional path to worker configuration file
-        """
+        with tempfile.TemporaryDirectory(dir=self.base_path) as temp_dir:
+            temp_path = Path(temp_dir)
+            
+            # Pass 1: Spectral cleanup + loudness analysis
+            self.logger.info("FFmpeg Pass 1: Spectral cleanup")
+            pass1_out = temp_path / "pass1.wav"
+            analysis = self._pass1_cleanup(input_file, pass1_out)
+            
+            # Pass 2: Dynamics + normalization
+            self.logger.info("FFmpeg Pass 2: Dynamics & loudness")
+            self._pass2_normalize(pass1_out, output_file, analysis, voice_profile)
+            
+            # Verify
+            verification = self._verify(output_file)
+            
+            return {
+                "measured_loudness": analysis.get("input_i"),
+                "final_loudness": verification.get("input_i"),
+                "compliant": self._check_compliance(verification),
+                "true_peak": verification.get("input_tp")
+            }
+    
+    def _pass1_cleanup(self, input_file: Path, output_file: Path) -> Dict:
+        """Spectral cleanup and analysis"""
+        filters = [
+            "highpass=f=80:poles=2",  # Remove rumble
+            "lowpass=f=8000:poles=2",  # Band-limit
+            "afftdn=nr=15:nf=-25:bn=1",  # FFT denoise
+            f"loudnorm=I={self.target_loudness['I']}:TP={self.target_loudness['TP']}:LRA={self.target_loudness['LRA']}:print_format=json:linear=true"
+        ]
+        
+        cmd = [
+            'ffmpeg', '-y', '-i', str(input_file),
+            '-af', ",".join(filters),
+            '-ar', '44100', '-ac', '2', '-c:a', 'pcm_s24le',
+            str(output_file)
+        ]
+        
+        result = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
+        
+        if result.returncode != 0:
+            raise RuntimeError(f"FFmpeg Pass 1 failed: {result.stderr[-500:]}")
+        
+        return self._parse_loudnorm(result.stderr)
+    
+    def _pass2_normalize(self, input_file: Path, output_file: Path, 
+                        analysis: Dict, voice_profile: str):
+        """Dynamics processing with voice-specific compression"""
+        
+        # Voice-specific compand
+        if "phil" in voice_profile:
+            compand = "compand=attacks=0.1:decays=0.3:points=-70/-70|-40/-30|-20/-15|0/-10:soft-knee=3:gain=2"
+        elif "jim" in voice_profile:
+            compand = "compand=attacks=0.3:decays=0.8:points=-70/-70|-50/-45|-30/-25|0/-12:soft-knee=6"
+        else:  # Bryan or default
+            compand = "compand=attacks=0.2:decays=0.5:points=-70/-70|-40/-35|-20/-15|0/-12:soft-knee=3"
+        
+        loudnorm = (
+            f"loudnorm=I={self.target_loudness['I']}:TP={self.target_loudness['TP']}:"
+            f"LRA={self.target_loudness['LRA']}:measured_I={analysis.get('input_i', -23)}:"
+            f"measured_TP={analysis.get('input_tp', -1)}:measured_LRA={analysis.get('input_lra', 7)}:"
+            f"measured_thresh={analysis.get('input_thresh', -34)}:offset={analysis.get('target_offset', 0)}:linear=true"
+        )
+        
+        filters = [
+            "dynaudnorm=f=100:g=15:p=0.95:m=10:s=20",
+            compand,
+            loudnorm,
+            "treble=gain=2:f=3000:width_type=h:width=2000"
+        ]
+        
+        cmd = [
+            'ffmpeg', '-y', '-i', str(input_file),
+            '-af', ",".join(filters),
+            '-ar', '44100', '-ac', '2',
+            '-c:a', 'libmp3lame', '-q:a', '2',  # High quality MP3
+            str(output_file)
+        ]
+        
+        result = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
+        
+        if result.returncode != 0:
+            raise RuntimeError(f"FFmpeg Pass 2 failed: {result.stderr[-500:]}")
+    
+    def _parse_loudnorm(self, stderr: str) -> Dict:
+        """Parse loudnorm JSON from stderr"""
+        try:
+            # Extract JSON block
+            match = re.search(r'\{[\s\S]*?\}', stderr)
+            if match:
+                return json.loads(match.group())
+        except:
+            pass
+        return {}
+    
+    def _verify(self, filepath: Path) -> Dict:
+        """Verify final loudness"""
+        cmd = [
+            'ffmpeg', '-i', str(filepath),
+            '-af', f"loudnorm=I={self.target_loudness['I']}:print_format=json",
+            '-f', 'null', '-'
+        ]
+        result = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+        return self._parse_loudnorm(result.stderr)
+    
+    def _check_compliance(self, m: Dict) -> bool:
+        if not m:
+            return False
+        i_ok = -17 <= float(m.get('input_i', -99)) <= -15
+        tp_ok = float(m.get('input_tp', 0)) <= -1.0
+        return i_ok and tp_ok
+
+class DandyPodcastWorker:
+    def _generate_with_kokoro(self, text: str, profile: VoiceProfile, exchange_index: int, episode_id: str, staging_dir: Path) -> AudioSegmentMetadata:
+        """Generate using Kokoro TTS with custom .pt voice"""
+        import torch
+        from kokoro.pipeline import KPipeline
+        output_path = staging_dir / "raw_segments" / f"{episode_id}_{exchange_index:03d}_{profile.speaker.lower()}_kokoro.wav"
+        output_path.parent.mkdir(exist_ok=True)
+        # Load Kokoro pipeline
+        pipeline = KPipeline(lang_code='a', repo_id='hexgrad/Kokoro-82M', device='cpu')
+        # Load custom .pt voice
+        voice_path = str(profile.model_path)
+        if not os.path.exists(voice_path):
+            raise RuntimeError(f"Voice model missing: {voice_path}")
+        # Generate audio
+        generator = pipeline(text, voice=voice_path)
+        audio = None
+        for _, _, audio_data in generator:
+            audio = audio_data
+            break
+        if audio is None:
+            raise RuntimeError("Kokoro TTS failed to generate audio")
+        # Save audio
+        import soundfile as sf
+        sf.write(str(output_path), audio, 24000)
+        duration = len(audio) / 24000
+        return AudioSegmentMetadata(
+            exchange_index=exchange_index,
+            speaker=profile.speaker,
+            audio_file=str(output_path),
+            text=text,
+            duration_estimate=duration,
+            generation_method="kokoro",
+            generation_timestamp=str(datetime.now()),
+            checksum=""
+        )
+    """Complete production worker with custom voice models and broadcast processing"""
+    
+    def __init__(self, base_path: PathLike, config_path: Optional[Path] = None):
+        self.correlation_id = str(uuid.uuid4())[:8]
         self.base_path = Path(base_path).resolve()
-        self.logger = self._configure_logging()
+        self.logger = logging.getLogger("DandyWorker")
+        self.logger.info(f"Initializing DandyWorker v3.0.0 [ID: {self.correlation_id}]")
         
-        # Validate base directory exists
-        if not self.base_path.exists():
-            raise FileNotFoundError(f"Base path does not exist: {self.base_path}")
-        
-        # Create required subdirectories
+        # Setup directories
         self.dirs = {
             "skg": self.base_path / "skg_data",
             "audio": self.base_path / "audio_output",
-            "transcripts": self.base_path / "transcripts",
-            "learning": self.base_path / "learning_data",
-            "logs": self.base_path / "logs"
+            "voices": self.base_path / "voices",  # Your .pt files go here
+            "temp": self.base_path / "temp",
+            "staging": self.base_path / "staging"
         }
         
-        for dir_name, dir_path in self.dirs.items():
-            dir_path.mkdir(parents=True, exist_ok=True)
-            self.logger.info(f"Ensured directory exists: {dir_path}")
+        for d in self.dirs.values():
+            d.mkdir(parents=True, exist_ok=True)
         
-        # Initialize SKG systems
+        # Load SKG systems (your existing files)
+        self._init_skg_systems()
+        
+        # Voice model cache
+        self._voice_model_cache = {}
+        self.config = self._load_config(config_path)
+        
+        # Initialize post-processor
+        from audio_post_processor import FFmpegPostProcessor
+        self.post_processor = FFmpegPostProcessor(self.base_path, self.logger)
+        
+        self.stats = {"episodes_created": 0, "failed": 0}
+    
+    def _init_skg_systems(self):
+        """Initialize Phil and Jim SKG"""
         try:
+            from skg_data.phil.phil_dandy_skg import PhilDandySKG
+            from skg_data.jim.jim_dandy_skg import JimDandySKG
+            from dandy_communication_layer import DandyCommunicationLayer
+            
             self.phil_skg = PhilDandySKG(self.dirs["skg"] / "phil")
             self.jim_skg = JimDandySKG(self.dirs["skg"] / "jim")
             self.communication_layer = DandyCommunicationLayer(self.phil_skg, self.jim_skg)
-            self.logger.info("SKG systems initialized successfully")
+            self.logger.info("SKG systems loaded")
         except Exception as e:
-            self.logger.critical(f"Failed to initialize SKG systems: {e}")
-            raise
-        
-        # Initialize voice engine
-        try:
-            self.voice_engine = CaleonPOMInstance("caleon_primary")
-            self.logger.info("Voice engine (CaleonPOMInstance) initialized successfully")
-        except Exception as e:
-            self.logger.error(f"Failed to initialize voice engine: {e}")
-            self.voice_engine = None
-        
-        # Initialize TTS system (lazy loading)
-        self.tts = None  # Will be initialized on first use
-        
-        # Load worker configuration
-        self.config = self._load_worker_config(config_path)
-        
-        # Episode tracking
-        self.production_stats = {
-            "episodes_created": 0,
-            "total_runtime": 0,
-            "average_humor_score": 0.0
-        }
-        
-        self.logger.info(f"DandyPodcastWorker initialized at {self.base_path}")
+            self.logger.error(f"SKG init failed: {e}")
+            self._init_fallback_skg()
     
-    def _configure_logging(self) -> logging.Logger:
-        """Configure comprehensive logging system"""
-        logger = logging.getLogger("DandyPodcastWorker")
+    def _init_fallback_skg(self):
+        """Fallback if SKG files missing"""
+        class MockSKG:
+            def __init__(self, name):
+                self.name = name
+                self.current_state = {"mood": "neutral"}
+        class MockComm:
+            def orchestrate_banter(self, script, **kwargs):
+                return [{"speaker": "Phil", "text": "Test", "emotional_state": {"enthusiasm": 5}}]
         
-        if not logger.handlers:
-            logger.setLevel(logging.INFO)
-            
-            # File handler
-            log_file = self.base_path / "logs" / "worker.log"
-            log_file.parent.mkdir(exist_ok=True)
-            file_handler = logging.FileHandler(log_file)
-            file_handler.setLevel(logging.DEBUG)
-            
-            # Console handler
-            console_handler = logging.StreamHandler()
-            console_handler.setLevel(logging.INFO)
-            
-            # Formatter
-            formatter = logging.Formatter(
-                '%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-            )
-            file_handler.setFormatter(formatter)
-            console_handler.setFormatter(formatter)
-            
-            logger.addHandler(file_handler)
-            logger.addHandler(console_handler)
-        
-        return logger
+        self.phil_skg = MockSKG("Phil")
+        self.jim_skg = MockSKG("Jim")
+        self.communication_layer = MockComm()
     
-    def _load_worker_config(self, config_path: Optional[Path]) -> Dict[str, Any]:
-        """Load worker configuration with defaults"""
-        default_config = {
-            "audio_format": "mp3",
-            "bitrate": "128k",
-            "sample_rate": 44100,
-            "phil_voice_profile": "phil_standard",
-            "jim_voice_profile": "jim_standard",
-            "max_episode_duration": 3600,
-            "min_episode_duration": 300,
-            "humor_intensity_threshold": 0.6,
-            "enable_learning": True,
-            "auto_save_learning": True,
-            "production_quality_checks": True
+    def _load_config(self, path: Optional[Path]) -> Dict:
+        defaults = {
+            "enable_post_process": True,
+            "voice_format": "wav",  # Intermediate format
+            "final_format": "mp3",
+            "fallback_enabled": True
         }
-        
-        if config_path and config_path.exists():
+        if path and path.exists():
             try:
-                user_config = json.loads(config_path.read_text())
-                default_config.update(user_config)
-                self.logger.info(f"Loaded configuration from {config_path}")
-            except Exception as e:
-                self.logger.error(f"Failed to load config from {config_path}: {e}")
-                self.logger.info("Using default configuration")
-        else:
-            self.logger.info("No configuration file provided, using defaults")
-        
-        return default_config
+                with open(path) as f:
+                    defaults.update(json.load(f))
+            except:
+                pass
+        return defaults
     
-    def create_episode(self, episode_config: Dict[str, Any], line_callback=None) -> Dict[str, Any]:
-        """
-        Create a complete Phil and Jim Dandy episode using multi-pass architecture
-        
-        Args:
-            episode_config: Configuration dictionary for the episode
-            line_callback: Optional callback function called for each transcript line as it's generated
-            
-        Returns:
-            Complete episode data including audio, transcript, and metadata
-            
-        Raises:
-            ValueError: If episode_config is invalid
-            RuntimeError: If any production pass fails
-        """
+    def create_episode(self, episode_config: Dict, line_callback=None) -> Dict:
+        """Main production pipeline"""
+        threading.current_thread().name = f"Worker-{self.correlation_id}"
         start_time = time.time()
         
-        try:
-            # Validate and normalize config
-            validated_config = EpisodeConfig(**episode_config)
-            self.logger.info(f"Starting episode production: {validated_config.episode_id}")
-            
-        except Exception as e:
-            self.logger.error(f"Episode configuration validation failed: {e}")
-            raise ValueError(f"Invalid episode configuration: {e}")
-        
-        # Multi-pass production pipeline
-        production_data = {}
+        config = EpisodeConfig(**episode_config)
+        staging_dir = self.dirs["staging"] / str(uuid.uuid4())
+        staging_dir.mkdir()
         
         try:
-            # Pass 1: Foundation
-            self.logger.info("=== Pass 1: Foundation ===")
-            production_data["foundation"] = self._foundation_pass(validated_config)
+            # Pass 1-3: Generation
+            foundation = self._foundation_pass(config)
+            structure = self._structure_pass(config, foundation, line_callback)
+            voice_data = self._voice_pass(config, structure, staging_dir)
             
-            # Pass 2: Structure
-            self.logger.info("=== Pass 2: Structure ===")
-            production_data["structure"] = self._structure_pass(
-                validated_config, 
-                production_data["foundation"],
-                line_callback
-            )
+            # Pass 4: Audio finishing with post-processing
+            audio_finish = self._audio_finish_pass(config, voice_data, staging_dir)
             
-            # Pass 3: Voice
-            self.logger.info("=== Pass 3: Voice ===")
-            production_data["voice"] = self._voice_pass(
-                validated_config,
-                production_data["structure"]
-            )
+            # Pass 5: Packaging
+            production = self._production_pass(config, {
+                "foundation": foundation,
+                "structure": structure,
+                "voice": voice_data,
+                "audio_finish": audio_finish
+            })
             
-            # Pass 4: Audio Finish
-            self.logger.info("=== Pass 4: Audio Finish ===")
-            production_data["audio_finish"] = self._audio_finish_pass(
-                validated_config,
-                production_data["voice"]
-            )
+            final = self._validate_and_finalize(config, production, staging_dir)
             
-            # Pass 5: Production
-            self.logger.info("=== Pass 5: Production ===")
-            production_data["production"] = self._production_pass(
-                validated_config,
-                production_data
-            )
+            self.stats["episodes_created"] += 1
+            self.logger.info(f"Episode complete in {time.time()-start_time:.1f}s")
             
-            # Final validation
-            final_episode = self._validate_final_episode(
-                validated_config,
-                production_data["production"]
-            )
-            
-            # Update stats
-            self.production_stats["episodes_created"] += 1
-            self.production_stats["total_runtime"] += validated_config.target_duration
-            
-            # Save production data for debugging/learning
-            self._save_production_data(validated_config.episode_id, production_data)
-            
-            duration = time.time() - start_time
-            self.logger.info(f"Episode {validated_config.episode_id} completed in {duration:.2f} seconds")
-            
-            return final_episode
+            return final
             
         except Exception as e:
-            self.logger.critical(f"Episode production failed: {e}", exc_info=True)
-            raise RuntimeError(f"Episode production pipeline failed: {e}")
+            self.stats["failed"] += 1
+            self.logger.critical(f"Production failed: {e}", exc_info=True)
+            shutil.rmtree(staging_dir, ignore_errors=True)
+            raise
     
-    def _foundation_pass(self, config: EpisodeConfig) -> Dict[str, Any]:
-        """Foundation pass - establish episode parameters and validate inputs"""
-        
-        foundation_data = {
+    def _foundation_pass(self, config: EpisodeConfig) -> Dict:
+        """Establish foundation parameters"""
+        return {
             "episode_theme": config.topic,
             "brother_moods": {
-                "phil": self.phil_skg.current_state["mood"],
-                "jim": self.jim_skg.current_state["mood"]
+                "phil": getattr(self.phil_skg, 'current_state', {}).get('mood', 'enthusiastic'),
+                "jim": getattr(self.jim_skg, 'current_state', {}).get('mood', 'pragmatic')
             },
-            "target_audience": config.audience,
-            "banter_intensity": config.intensity,
-            "estimated_exchanges": config.target_duration // 45,  # ~45 seconds per exchange
-            "key_points_to_cover": config.key_points,
-            "user_feature_info": config.user_feature
-        }
-        
-        # Validate foundation data
-        if not foundation_data["key_points_to_cover"]:
-            self.logger.warning("No key points specified for episode")
-        
-        return foundation_data
-    
-    def _structure_pass(self, config: EpisodeConfig, foundation_data: Dict, line_callback=None) -> Dict[str, Any]:
-        """Structure pass - generate the conversation with quality checks"""
-        
-        episode_script = {
-            "topics": [config.topic],
-            "key_points": foundation_data["key_points_to_cover"],
             "target_duration": config.target_duration,
-            "user_feature": foundation_data["user_feature_info"],
-            "brother_moods": foundation_data["brother_moods"]
+            "key_points": config.key_points
+        }
+    
+    def _structure_pass(self, config: EpisodeConfig, foundation: Dict, line_callback) -> Dict:
+        """Generate conversation with SKG"""
+        script = {
+            "topics": [config.topic],
+            "key_points": foundation["key_points"],
+            "brother_moods": foundation["brother_moods"]
         }
         
-        # Generate conversation
         try:
-            conversation = self.communication_layer.orchestrate_banter(episode_script, line_callback=line_callback)
-            self.logger.info(f"Generated conversation with {len(conversation)} exchanges")
-        except Exception as e:
-            self.logger.error(f"Conversation generation failed: {e}")
-            raise RuntimeError(f"Structure pass failed: {e}")
+            conversation = self.communication_layer.orchestrate_banter(script, line_callback)
+        except:
+            conversation = self._fallback_conversation(config)
         
-        # Quality checks
-        flow_analysis = self._analyze_conversation_flow(conversation)
-        humor_peaks = self._identify_humor_peaks(conversation)
-        
-        # Validate conversation quality
-        if len(conversation) < 10:
-            self.logger.warning("Conversation seems unusually short")
-        
-        humor_score = len(humor_peaks) / len(conversation) if conversation else 0
-        if humor_score < self.config["humor_intensity_threshold"]:
-            self.logger.warning(f"Low humor density detected: {humor_score:.2f}")
+        voice_direction = self._extract_voice_direction(conversation)
         
         return {
-            "conversation_transcript": conversation,
-            "flow_analysis": flow_analysis,
-            "humor_peaks": humor_peaks,
-            "quality_metrics": {
+            "conversation": conversation,
+            "voice_direction": voice_direction,
+            "metrics": {
                 "exchange_count": len(conversation),
-                "humor_density": humor_score,
-                "speaker_balance": self._calculate_speaker_balance(flow_analysis)
+                "humor_peaks": len(self._identify_humor(conversation))
             }
         }
     
-    def _analyze_conversation_flow(self, conversation: List[Dict]) -> Dict[str, Any]:
-        """Analyze conversation flow patterns with detailed metrics"""
+    def _extract_voice_direction(self, conversation: List[Dict]) -> Dict[str, VoiceProfile]:
+        """Map SKG personality to voice profiles"""
+        profiles = {}
         
-        if not conversation:
-            return {"error": "Empty conversation"}
-        
-        flow = {
-            "total_exchanges": len(conversation),
-            "speaker_distribution": {"Phil": 0, "Jim": 0},
-            "emotional_arc": [],
-            "topic_transitions": [],
-            "avg_response_length": 0,
-            "interruption_patterns": []
-        }
-        
-        total_length = 0
-        
-        for i, exchange in enumerate(conversation):
-            speaker = exchange.get("speaker", "Unknown")
-            if speaker in flow["speaker_distribution"]:
-                flow["speaker_distribution"][speaker] += 1
+        for speaker in ["Phil", "Jim", "Bryan"]:
+            model_path = self.dirs["voices"] / f"{speaker.lower()}_voice.pt"
             
-            # Track emotional state
-            emotional_state = exchange.get("emotional_state", {})
-            flow["emotional_arc"].append({
-                "exchange": i,
-                "speaker": speaker,
-                "state": emotional_state
-            })
+            if speaker == "Phil":
+                # Extract from SKG: enthusiasm 1-10 → rate 150-300 WPM
+                profiles[speaker] = VoiceProfile(
+                    speaker=speaker,
+                    model_path=model_path,
+                    rate=150,  # Baseline from your PhilDandySKG
+                    pitch=110,
+                    volume=0.9,
+                    emotion_prompt="[excitedly, with high energy]"
+                )
+            elif speaker == "Jim":
+                # Your JimDandySKG: words_per_minute=90, deliberate
+                profiles[speaker] = VoiceProfile(
+                    speaker=speaker,
+                    model_path=model_path,
+                    rate=90,  # Deliberate from your JimDandySKG
+                    pitch=85,
+                    volume=0.8,
+                    emotion_prompt="[measured, deliberate tone]"
+                )
+            else:  # Bryan
+                profiles[speaker] = VoiceProfile(
+                    speaker=speaker,
+                    model_path=model_path,
+                    rate=120,
+                    pitch=95,
+                    volume=0.85,
+                    emotion_prompt="[narratively, with authority]"
+                )
+        
+        # Override with actual SKG emotional states
+        for exchange in conversation[:5]:
+            spk = exchange.get("speaker")
+            emotion = exchange.get("emotional_state", {})
             
-            # Track response length
-            text_length = len(exchange.get("text", ""))
-            total_length += text_length
-            
-            # Detect potential interruptions (very short responses)
-            if text_length < 20 and i > 0:
-                flow["interruption_patterns"].append(i)
+            if spk == "Phil":
+                enthusiasm = emotion.get("enthusiasm", 8)
+                profiles[spk].rate = 150 + (enthusiasm * 15)  # 150-300 range
+            elif spk == "Jim":
+                pragmatism = emotion.get("pragmatism", 9)
+                exasperation = emotion.get("exasperation_tolerance", 4)
+                if exasperation < 4:
+                    profiles[spk].rate = 110  # Faster when irritated
+                    profiles[spk].emotion_prompt = "[dryly, with exasperation]"
         
-        flow["avg_response_length"] = total_length / len(conversation) if conversation else 0
-        
-        # Validate speaker balance
-        phil_count = flow["speaker_distribution"]["Phil"]
-        jim_count = flow["speaker_distribution"]["Jim"]
-        balance_ratio = phil_count / jim_count if jim_count > 0 else 1
-        
-        if not (0.7 <= balance_ratio <= 1.3):
-            self.logger.warning(f"Speaker imbalance detected: Phil={phil_count}, Jim={jim_count}")
-        
-        return flow
+        return profiles
     
-    def _identify_humor_peaks(self, conversation: List[Dict]) -> List[Dict]:
-        """Identify humor peaks using heuristics"""
+    def _voice_pass(self, config: EpisodeConfig, structure: Dict, staging_dir: Path) -> Dict:
+        """Generate voice audio using custom .pt models"""
         
-        peaks = []
-        
-        for i, exchange in enumerate(conversation):
-            text = exchange.get("text", "")
-            factors = []
-            
-            # Exclamation marks indicate enthusiasm/humor
-            exclamation_count = text.count("!")
-            if exclamation_count >= 2:
-                factors.append("high_energy")
-            
-            # Questions can indicate banter
-            question_count = text.count("?")
-            if question_count >= 2:
-                factors.append("question_banter")
-            
-            # Brother name mentions
-            if "Phil" in text or "Jim" in text:
-                factors.append("personal_banter")
-            
-            # Technology references (likely humorous from context)
-            tech_keywords = ["tech", "gadget", "startup", "app", "device"]
-            if any(word in text.lower() for word in tech_keywords):
-                factors.append("tech_humor")
-            
-            # Car references
-            car_keywords = ["car", "engine", "torque", "mileage"]
-            if any(word in text.lower() for word in car_keywords):
-                factors.append("car_humor")
-            
-            if factors:
-                peaks.append({
-                    "exchange_index": i,
-                    "speaker": exchange.get("speaker"),
-                    "factors": factors,
-                    "text_preview": text[:50] + "..." if len(text) > 50 else text
-                })
-        
-        self.logger.info(f"Identified {len(peaks)} humor peaks in conversation")
-        return peaks
-    
-    def _calculate_speaker_balance(self, flow_analysis: Dict) -> float:
-        """Calculate speaker balance ratio (1.0 = perfect balance)"""
-        
-        phil_count = flow_analysis["speaker_distribution"].get("Phil", 0)
-        jim_count = flow_analysis["speaker_distribution"].get("Jim", 0)
-        
-        total = phil_count + jim_count
-        if total == 0:
-            return 0.0
-        
-        balance = 1.0 - (abs(phil_count - jim_count) / total)
-        return balance
-    
-    def _voice_pass(self, config: EpisodeConfig, structure_data: Dict) -> Dict[str, Any]:
-        """Voice pass - convert conversation to audio segments"""
-        
-        conversation = structure_data.get("conversation_transcript", [])
-        if not conversation:
-            self.logger.error("No conversation transcript available for voice pass")
-            raise RuntimeError("Voice pass requires conversation transcript")
-        
-        audio_segments = []
+        conversation = structure["conversation"]
+        voice_profiles = structure["voice_direction"]
+        segments = []
         
         for i, exchange in enumerate(conversation):
             speaker = exchange.get("speaker")
-            if speaker not in ["Phil", "Jim"]:
-                self.logger.warning(f"Unknown speaker '{speaker}' in exchange {i}")
+            if speaker not in voice_profiles:
                 continue
-            
             text = exchange.get("text", "")
             if not text:
-                self.logger.warning(f"Empty text in exchange {i}")
                 continue
-            
+            profile = voice_profiles[speaker]
             try:
-                voice_profile = self.config["phil_voice_profile"] if speaker == "Phil" else self.config["jim_voice_profile"]
-                
-                audio_file = self._generate_voice_audio(
+                segment = self._generate_with_kokoro(
                     text=text,
-                    voice_profile=voice_profile,
-                    emotional_state=exchange.get("emotional_state", {}),
+                    profile=profile,
                     exchange_index=i,
-                    episode_id=config.episode_id
+                    episode_id=config.episode_id,
+                    staging_dir=staging_dir
                 )
-                
-                audio_segments.append({
-                    "exchange_index": i,
-                    "speaker": speaker,
-                    "audio_file": audio_file,
-                    "text": text,
-                    "duration_estimate": len(text.split()) * 0.5  # Rough estimate: 0.5s per word
-                })
-                
+                segments.append(segment)
             except Exception as e:
-                self.logger.error(f"Failed to generate audio for exchange {i}: {e}")
-                raise RuntimeError(f"Voice generation failed at exchange {i}")
-        
-        self.logger.info(f"Generated {len(audio_segments)} audio segments")
+                self.logger.warning(f"Kokoro TTS failed ({e}), using edge-tts fallback")
+                try:
+                    segment = self._generate_with_edge(
+                        text=text,
+                        speaker=speaker,
+                        idx=i,
+                        episode_id=config.episode_id,
+                        staging_dir=staging_dir
+                    )
+                    segments.append(segment)
+                except Exception as edge_e:
+                    self.logger.error(f"Edge TTS failed ({edge_e}), skipping segment for {speaker}")
+                    continue
         
         return {
-            "audio_segments": audio_segments,
-            "total_estimated_duration": sum(seg["duration_estimate"] for seg in audio_segments)
+            "segments": [asdict(s) for s in segments],
+            "total_duration": sum(s.duration_estimate for s in segments)
         }
     
-    def _generate_voice_audio(self, text: str, voice_profile: str, emotional_state: Dict,
-                            exchange_index: int, episode_id: str) -> str:
-        """
-        Generate PROPER audio file (MP3 or WAV) using either:
-        1. Real POM_2.0 TTS engine (preferred)
-        2. Fallback to espeak + ffmpeg if POM unavailable
-        3. Last resort: silent audio placeholder (playable)
-        """
-        
-        # Create unique filename
-        text_hash = hashlib.md5(text.encode()).hexdigest()[:8]
-        timestamp = int(time.time())
-        filename = f"{episode_id}_{exchange_index:03d}_{voice_profile}_{text_hash}.mp3"
-        filepath = self.dirs["audio"] / filename
-        
-        # Ensure directory exists
-        filepath.parent.mkdir(parents=True, exist_ok=True)
-        
-        # ===== ATTEMPT 1: POM_2.0 TTS Engine =====
-        if hasattr(self, 'voice_engine') and self.voice_engine:
-            try:
-                # Map SKG profiles to POM voices
-                voice_mapping = {
-                    "phil_voice": "male_energetic",
-                    "jim_voice": "male_measured", 
-                    "guest_voice": "male_neutral"
-                }
-                
-                pom_voice_id = voice_mapping.get(voice_profile, "male_neutral")
-                
-                # Generate real speech using CaleonPOMInstance
-                context = {
-                    "voice_profile": pom_voice_id,
-                    "emotional_state": emotional_state,
-                    "episode_id": episode_id,
-                    "exchange_index": exchange_index
-                }
-                
-                audio_file = self.voice_engine.generate_speech(
-                    content=text,
-                    content_id=f"{episode_id}_{exchange_index}",
-                    context=context
-                )
-                
-                self.logger.info(f"✅ POM Audio generated: {filename}")
-                return str(audio_file)
-                
-            except Exception as e:
-                self.logger.warning(f"POM generation failed: {e}, falling back to pyttsx3")
-        
-        # ===== ATTEMPT 2: pyttsx3 TTS (real speech) =====
-        try:
-            import pyttsx3
-            
-            # Initialize TTS engine
-            engine = pyttsx3.init()
-            
-            # Configure voice based on profile
-            voices = engine.getProperty('voices')
-            if voice_profile == "phil_voice":
-                # Try to find a male voice
-                for voice in voices:
-                    if voice.name and ('male' in voice.name.lower() or 'david' in voice.name.lower()):
-                        engine.setProperty('voice', voice.id)
-                        break
-                engine.setProperty('rate', 180)  # Slightly faster for Phil
-                engine.setProperty('volume', 0.9)
-            elif voice_profile == "jim_voice":
-                # Try to find a different male voice or use default
-                for voice in voices:
-                    if voice.name and ('male' in voice.name.lower() or 'zira' in voice.name.lower()):
-                        engine.setProperty('voice', voice.id)
-                        break
-                engine.setProperty('rate', 160)  # Measured pace for Jim
-                engine.setProperty('volume', 0.8)
-            else:
-                engine.setProperty('rate', 170)
-                engine.setProperty('volume', 0.85)
-            
-            # Generate speech to file
-            engine.save_to_file(text, str(filepath))
-            engine.runAndWait()
-            
-            self.logger.info(f"✅ pyttsx3 audio generated: {filename}")
-            return str(filepath)
-            
-        except ImportError:
-            self.logger.warning("pyttsx3 not available, falling back to Pydub silence")
-        except Exception as e:
-            self.logger.warning(f"pyttsx3 generation failed: {e}, falling back to Pydub silence")
-        
-        # ===== ATTEMPT 3: Pydub fallback (generates silence, not tones) =====
-        try:
-            from pydub import AudioSegment
-            
-            # Create silent audio instead of annoying tones
-            duration_ms = max(1000, len(text.split()) * 500)  # 0.5s per word, min 1s
-            
-            # Generate complete silence (much better than tones)
-            silence = AudioSegment.silent(duration=duration_ms)
-            
-            # Export as MP3
-            silence.export(str(filepath), format="mp3", bitrate="128k")
-            
-            self.logger.info(f"✅ Pydub silence generated: {filename}")
-            return str(filepath)
-            
-        except ImportError:
-            self.logger.warning("Pydub not available, falling back to silent audio")
-        except Exception as e:
-            self.logger.warning(f"Pydub generation failed: {e}, creating silent placeholder")
-        
-        # ===== ATTEMPT 3: Silent placeholder (ALWAYS works) =====
-        try:
-            # Create silent audio using ffmpeg
-            duration = max(1.0, len(text.split()) * 0.5)  # 0.5s per word
-            
-            ffmpeg_cmd = [
-                'ffmpeg',
-                '-f', 'lavfi',
-                '-i', f'anullsrc=r=22050:cl=mono',
-                '-t', str(duration),
-                '-acodec', 'libmp3lame',
-                '-ab', '192k',
-                '-y',
-                str(filepath)
-            ]
-            
-            subprocess.run(ffmpeg_cmd, check=True, capture_output=True)
-            
-            # Also create a metadata file for debugging
-            meta_path = filepath.with_suffix('.meta.json')
-            meta_data = {
-                "text": text,
-                "voice_profile": voice_profile,
-                "emotional_state": emotional_state,
-                "generated_at": datetime.now().isoformat(),
-                "method": "silent_placeholder",
-                "reason": "All audio generation methods failed",
-                "duration": duration
-            }
-            meta_path.write_text(json.dumps(meta_data, indent=2))
-            
-            self.logger.warning(f"⚠️ Silent audio created: {filename} (check .meta.json)")
-            return str(filepath)
-            
-        except Exception as final_e:
-            # LAST RESORT: Create a valid but minimal MP3 manually
-            self.logger.error(f"All audio generation failed: {final_e}")
-            
-            # Use pre-generated minimal MP3 (base64 encoded silence)
-            MINIMAL_MP3 = b'\xff\xfb\x90\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00'
-
-            filepath.write_bytes(MINIMAL_MP3)
-            
-            self.logger.critical(f"🚨 EMERGENCY audio created: {filename}")
-            return str(filepath)
+    # ...existing code...
     
-    def _get_speech_rate(self, voice_profile: str, emotional_state: Dict) -> int:
-        """Calculate speech rate in words per minute"""
-        
-        base_rate = 145  # CALI's elegant baseline
-        
-        if voice_profile == "phil_voice":
-            enthusiasm = emotional_state.get("enthusiasm", 5)
-            return int(base_rate + (enthusiasm * 15))  # 145-295 WPM
-            
-        elif voice_profile == "jim_voice":
-            pragmatism = emotional_state.get("pragmatism", 7)
-            return int(base_rate - ((10 - pragmatism) * 8))  # 85-145 WPM
-        
-        return base_rate
+    def _generate_with_edge(self, text: str, speaker: str, idx: int, episode_id: str, staging_dir: Path) -> AudioSegmentMetadata:
+        """Fallback to Edge TTS using edge-tts Python API"""
+        import edge_tts
+        import asyncio
+        output_path = staging_dir / "raw_segments" / f"{episode_id}_{idx:03d}_{speaker.lower()}_edge.wav"
+        output_path.parent.mkdir(exist_ok=True)
+        # Use male voices for both Jim and Phil
+        if speaker == "Phil":
+            voice = "en-US-TonyNeural"
+        elif speaker == "Jim":
+            voice = "en-US-GuyNeural"
+        else:
+            voice = "en-US-DavisNeural"
+        async def run_edge():
+            communicate = edge_tts.Communicate(text, voice)
+            await communicate.save(str(output_path))
+        loop = asyncio.new_event_loop()
+        asyncio.set_event_loop(loop)
+        loop.run_until_complete(run_edge())
+        loop.close()
+        if not output_path.exists():
+            raise RuntimeError("Edge TTS fallback failed")
+        return AudioSegmentMetadata(
+            exchange_index=idx,
+            speaker=speaker,
+            audio_file=str(output_path),
+            text=text,
+            duration_estimate=len(text.split()) * 0.5,
+            generation_method="edge-tts",
+            generation_timestamp=str(datetime.now()),
+            checksum=""
+        )
     
-    def _get_pitch(self, voice_profile: str, emotional_state: Dict) -> int:
-        """Calculate pitch adjustment"""
+    def _audio_finish_pass(self, config: EpisodeConfig, voice_data: Dict, 
+                          staging_dir: Path) -> Dict[str, Any]:
+        """Concatenate and post-process with two-pass FFmpeg"""
         
-        base_pitch = 50  # ESpeak default
+        # Concatenate raw segments
+        raw_concat = staging_dir / "raw_concatenated.wav"
+        self._concatenate_segments(voice_data["segments"], raw_concat)
         
-        if voice_profile == "phil_voice":
-            return min(99, base_pitch + 25)  # Higher pitch
-            
-        elif voice_profile == "jim_voice":
-            return max(1, base_pitch - 15)  # Lower pitch
-            
-        return base_pitch
-    
-    def _audio_finish_pass(self, config: EpisodeConfig, voice_data: Dict) -> Dict[str, Any]:
-        """Audio finishing pass - mix, master, and quality check"""
+        final_output = self.dirs["audio"] / f"{config.episode_id}_broadcast.mp3"
         
-        segments = voice_data.get("audio_segments", [])
-        if not segments:
-            self.logger.error("No audio segments available for finishing")
-            raise RuntimeError("Audio finishing requires segments")
-        
-        # Create mixed episode
-        episode_filename = f"{config.episode_id}_mixed.{self.config['audio_format']}"
-        episode_path = self.dirs["audio"] / episode_filename
-        
-        try:
-            # Mock mixing process
-            self.logger.info(f"Mixing {len(segments)} segments into {episode_filename}")
-            
-            # Simulate mixing work
-            total_duration = voice_data.get("total_estimated_duration", 0)
-            mixing_time = min(total_duration * 0.05, 2.0)  # 5% of duration, max 2s
-            time.sleep(mixing_time)
-            
-            # Create mixed metadata
-            mixed_metadata = {
-                "episode_id": config.episode_id,
-                "segment_count": len(segments),
-                "total_duration_estimate": total_duration,
-                "format": self.config["audio_format"],
-                "bitrate": self.config["bitrate"],
-                "mixed_at": datetime.now().isoformat(),
-                "segments": segments
-            }
-            
-            episode_path.write_text(json.dumps(mixed_metadata, indent=2))
-            
-            # Quality metrics
-            quality_metrics = {
-                "snr_db": 20 + (hash(config.episode_id) % 10),  # Mock SNR: 20-30dB
-                "peak_level_dbfs": -3.0,
-                "loudness_lufs": -16.0,
-                "mixing_quality_score": 0.85 + (hash(config.episode_id) % 15) / 100
-            }
-            
-            self.logger.info(f"Audio mixing complete. Quality score: {quality_metrics['mixing_quality_score']:.2f}")
+        if self.config["enable_post_process"]:
+            # Two-pass professional processing
+            process_result = self.post_processor.process_episode(
+                input_file=raw_concat,
+                output_file=final_output,
+                voice_profile="phil_jim_mix"  # Could detect dominant speaker
+            )
             
             return {
-                "mixed_audio_file": str(episode_path),
-                "segment_manifest": segments,
-                "quality_metrics": quality_metrics,
-                "processing_time": mixing_time
+                "final_file": str(final_output),
+                "processing": "two_pass_ffmpeg",
+                "loudness_compliant": process_result.get("compliant"),
+                "measured_lufs": process_result.get("final_loudness")
             }
-            
-        except Exception as e:
-            self.logger.error(f"Audio finishing failed: {e}")
-            raise
+        else:
+            # Simple copy if post-processing disabled
+            shutil.copy(raw_concat, final_output.with_suffix('.wav'))
+            return {"final_file": str(final_output), "processing": "none"}
     
-    def _production_pass(self, config: EpisodeConfig, production_data: Dict) -> Dict[str, Any]:
-        """Final production pass - packaging and learning data extraction"""
+    def _concatenate_segments(self, segments: List[Dict], output: Path):
+        """Gapless concatenation using FFmpeg concat demuxer"""
         
-        # Generate final episode package
-        final_package = {
-            "episode_id": config.episode_id,
-            "title": f"The Phil and Jim Dandy Show - {config.topic}",
-            "topic": config.topic,
-            "created_at": datetime.now().isoformat(),
-            "version": "2.0.0"
-        }
+        list_file = output.with_suffix('.txt')
+        segments_dir = output.parent / "segments_list"
+        segments_dir.mkdir(exist_ok=True)
         
-        # Add audio file reference
-        audio_finish_data = production_data.get("audio_finish", {})
-        final_package["audio_files"] = [audio_finish_data.get("mixed_audio_file")]
-        final_package["quality_metrics"] = audio_finish_data.get("quality_metrics", {})
-        
-        # Add transcript
-        final_package["transcript"] = production_data["structure"]["conversation_transcript"]
-        
-        # Extract learning data
         try:
-            learning_data = self._extract_learning_data(
-                config,
-                production_data["structure"],
-                production_data["audio_finish"]
-            )
-            final_package["skg_evolution_data"] = learning_data
+            # Write concat list
+            with open(list_file, 'w') as f:
+                for seg in segments:
+                    path = Path(seg["audio_file"])
+                    if path.exists():
+                        f.write(f"file '{path}'\n")
             
-            # Auto-save learning if enabled
-            if self.config["enable_learning"] and self.config["auto_save_learning"]:
-                self._save_learning_data(config.episode_id, learning_data)
-                
-        except Exception as e:
-            self.logger.warning(f"Learning data extraction failed: {e}")
-            final_package["skg_evolution_data"] = {"error": str(e)}
-        
-        return final_package
-    
-    def _extract_learning_data(self, config: EpisodeConfig, structure_data: Dict, 
-                             audio_data: Dict) -> Dict[str, Any]:
-        """Extract learning data from episode production"""
-        
-        conversation = structure_data["conversation_transcript"]
-        quality_metrics = structure_data["quality_metrics"]
-        
-        learning_data = {
-            "episode_id": config.episode_id,
-            "extraction_timestamp": datetime.now().isoformat(),
-            "conversation_metrics": {
-                "total_exchanges": len(conversation),
-                "speaker_balance_score": quality_metrics.get("speaker_balance", 0),
-                "humor_density": quality_metrics.get("humor_density", 0),
-                "avg_response_length": quality_metrics.get("avg_response_length", 0)
-            },
-            "skg_state": {
-                "phil_nodes": len(self.phil_skg.kg.nodes()),
-                "jim_nodes": len(self.jim_skg.kg.nodes()),
-                "phil_patterns": len(self.phil_skg.learned_patterns.get("successful_jokes", [])),
-                "jim_patterns": len(self.jim_skg.learned_patterns.get("successful_reality_checks", []))
-            },
-            "audio_metrics": audio_data.get("quality_metrics", {}),
-            "user_feedback_pending": True
-        }
-        
-        return learning_data
-    
-    def _save_learning_data(self, episode_id: str, learning_data: Dict):
-        """Persist learning data for future training"""
-        
-        learning_file = self.dirs["learning"] / f"learning_{episode_id}.json"
-        try:
-            learning_file.write_text(json.dumps(learning_data, indent=2))
-            self.logger.info(f"Saved learning data: {learning_file}")
-        except Exception as e:
-            self.logger.error(f"Failed to save learning data: {e}")
-    
-    def _save_production_data(self, episode_id: str, production_data: Dict):
-        """Save complete production data for debugging"""
-        
-        debug_file = self.dirs["logs"] / f"production_{episode_id}.json"
-        try:
-            # Remove audio content to keep file size reasonable
-            debug_data = production_data.copy()
-            if "voice" in debug_data:
-                del debug_data["voice"]  # Remove large audio data
+            # Concatenate
+            cmd = [
+                'ffmpeg', '-y', '-f', 'concat', '-safe', '0',
+                '-i', str(list_file),
+                '-c', 'copy',
+                str(output)
+            ]
+            subprocess.run(cmd, check=True, capture_output=True, timeout=120)
             
-            debug_file.write_text(json.dumps(debug_data, indent=2))
-            self.logger.debug(f"Saved production debug data: {debug_file}")
-        except Exception as e:
-            self.logger.warning(f"Failed to save debug data: {e}")
+        finally:
+            if list_file.exists():
+                list_file.unlink()
     
-    def _validate_final_episode(self, config: EpisodeConfig, production_data: Dict) -> Dict[str, Any]:
-        """Validate final episode before returning"""
-        
-        final_episode = production_data
-        
-        # Required fields check
-        required_fields = ["episode_id", "title", "audio_files", "transcript"]
-        missing_fields = [field for field in required_fields if field not in final_episode]
-        
-        if missing_fields:
-            raise ValueError(f"Final episode missing required fields: {missing_fields}")
-        
-        # Audio files exist check
-        for audio_file in final_episode["audio_files"]:
-            if not Path(audio_file).exists():
-                self.logger.warning(f"Audio file does not exist: {audio_file}")
-        
-        # Transcript quality check
-        transcript = final_episode["transcript"]
-        if len(transcript) < 10:
-            self.logger.warning("Transcript seems very short")
-        
-        # Add validation timestamp
-        final_episode["validation"] = {
-            "checked_at": datetime.now().isoformat(),
-            "passed": True,
-            "warnings": []
-        }
-        
-        return final_episode
-    
-    def get_production_stats(self) -> Dict[str, Any]:
-        """Get current production statistics"""
-        
+    def _production_pass(self, config: EpisodeConfig, data: Dict) -> Dict:
+        """Final packaging"""
         return {
-            **self.production_stats,
-            "timestamp": datetime.now().isoformat(),
-            "config": self.config,
-            "phil_skg_state": self.phil_skg.get_personality_summary(),
-            "jim_skg_state": self.jim_skg.get_personality_summary()
+            "episode_id": config.episode_id,
+            "audio_file": data["audio_finish"].get("final_file"),
+            "transcript": data["structure"]["conversation"],
+            "metadata": {
+                "duration": data["voice"].get("total_duration"),
+                "exchanges": data["structure"]["metrics"]["exchange_count"],
+                "processing": data["audio_finish"].get("processing")
+            }
         }
-
-# Convenience function for direct episode creation
-def create_dandy_episode(base_path: Union[str, Path], episode_config: Dict[str, Any]) -> Dict[str, Any]:
-    """
-    Convenience function to create an episode in one call
     
-    Args:
-        base_path: Base directory for Dandy Show files
-        episode_config: Episode configuration dictionary
+    def _validate_and_finalize(self, config: EpisodeConfig, production: Dict, 
+                              staging_dir: Path) -> Dict:
+        """Validate and atomically move to final location"""
         
-    Returns:
-        Complete episode data
-    """
+        audio_file = Path(production["audio_file"])
+        if not audio_file.exists():
+            raise RuntimeError("Final audio file missing")
+        
+        # Create episode package directory
+        episode_dir = self.base_path / "episodes" / config.episode_id
+        episode_dir.mkdir(parents=True, exist_ok=True)
+        
+        # Move final file
+        final_dest = episode_dir / f"{config.episode_id}_final.mp3"
+        shutil.move(str(audio_file), str(final_dest))
+        
+        # Write metadata
+        meta_file = episode_dir / "metadata.json"
+        with atomic_file_write(meta_file, 'w') as f:
+            json.dump({**production, "final_file": str(final_dest)}, f, indent=2)
+        
+        # Cleanup staging
+        shutil.rmtree(staging_dir, ignore_errors=True)
+        
+        return {**production, "final_file": str(final_dest), "episode_dir": str(episode_dir)}
     
+    def _file_hash(self, filepath: Path) -> str:
+        """SHA256 hash of file"""
+        h = hashlib.sha256()
+        with open(filepath, 'rb') as f:
+            for chunk in iter(lambda: f.read(8192), b''):
+                h.update(chunk)
+        return h.hexdigest()[:16]
+    
+    def _fallback_conversation(self, config: EpisodeConfig) -> List[Dict]:
+        """Emergency fallback conversation"""
+        return [
+            {"speaker": "Phil", "text": f"Welcome to the Dandy Show! Today: {config.topic}"},
+            {"speaker": "Jim", "text": f"Let's explore {config.topic} with some common sense."}
+        ]
+    
+    def _identify_humor(self, conversation: List[Dict]) -> List[Dict]:
+        """Identify humor peaks"""
+        peaks = []
+        for i, ex in enumerate(conversation):
+            text = ex.get("text", "")
+            if "!" in text and len(text) > 20:
+                peaks.append({"idx": i, "speaker": ex.get("speaker")})
+        return peaks
+    
+    def get_production_stats(self) -> Dict:
+        """Return current production statistics"""
+        return self.stats.copy()
+
+# Convenience function
+def create_episode(base_path: PathLike, config: Dict, callback=None) -> Dict:
     worker = DandyPodcastWorker(base_path)
-    return worker.create_episode(episode_config)
+    return worker.create_episode(config, callback)

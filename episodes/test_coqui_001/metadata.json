@@ -1,0 +1,20 @@
+{
+  "episode_id": "test_coqui_001",
+  "audio_file": "C:\\Users\\bryan\\The_Dandy_Show\\audio_output\\test_coqui_001_broadcast.mp3",
+  "transcript": [
+    {
+      "speaker": "Phil",
+      "text": "Welcome to the Dandy Show! Today: Testing Coqui TTS"
+    },
+    {
+      "speaker": "Jim",
+      "text": "Let's explore Testing Coqui TTS with some common sense."
+    }
+  ],
+  "metadata": {
+    "duration": 9.0,
+    "exchanges": 2,
+    "processing": "two_pass_ffmpeg"
+  },
+  "final_file": "C:\\Users\\bryan\\The_Dandy_Show\\episodes\\test_coqui_001\\test_coqui_001_final.mp3"
+}

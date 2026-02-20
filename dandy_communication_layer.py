@@ -1,6 +1,6 @@
 # dandy_communication_layer.py
-from phil_skg.phil_dandy_skg import PhilDandySKG
-from jim_skg.jim_dandy_skg import JimDandySKG
+from skg_data.phil.phil_dandy_skg import PhilDandySKG
+from skg_data.jim.jim_dandy_skg import JimDandySKG
 from datetime import datetime
 import networkx as nx
 from typing import Dict, List, Optional

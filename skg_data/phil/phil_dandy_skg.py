@@ -14,7 +14,7 @@ class PhilDandySKG:
     
     def __init__(self, base_path: Path):
         self.base_path = Path(base_path)
-        self.skg_path = self.base_path / "phil_skg"
+        self.skg_path = self.base_path
         self.skg_path.mkdir(parents=True, exist_ok=True)
         
         # Core personality matrix - immutable foundation

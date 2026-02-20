@@ -1,0 +1,17 @@
+{
+  "episode_theme": "Testing Audio Mixing",
+  "brother_moods": {
+    "phil": "neutral",
+    "jim": "neutral"
+  },
+  "target_audience": "general",
+  "banter_intensity": "medium",
+  "estimated_exchanges": 6,
+  "key_points_to_cover": [
+    "Audio mixing",
+    "MP3 concatenation",
+    "Quality check"
+  ],
+  "user_feature_info": null,
+  "timestamp": "2026-01-27T22:14:26.869746"
+}

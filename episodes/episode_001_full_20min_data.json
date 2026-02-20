@@ -1,0 +1,113 @@
+{
+  "episode_id": "episode_001_full_20min",
+  "title": "The Phil and Jim Dandy Show - The Future of Artificial Intelligence in Everyday Life",
+  "topic": "The Future of Artificial Intelligence in Everyday Life",
+  "created_at": "2026-01-27T21:42:24.736675",
+  "version": "2.0.0",
+  "audio_files": [
+    "C:\\Users\\bryan\\The_Dandy_Show\\audio_output\\episode_001_full_20min_mixed.mp3"
+  ],
+  "quality_metrics": {
+    "snr_db": 28,
+    "peak_level_dbfs": -3.0,
+    "loudness_lufs": -16.0,
+    "mixing_quality_score": 0.9299999999999999
+  },
+  "transcript": [
+    {
+      "speaker": "Phil",
+      "text": "That's where you're wrong, Jim! This changes everything!",
+      "emotional_state": {
+        "enthusiasm": 10,
+        "brotherly_affection": 10,
+        "frustration_tolerance": 3,
+        "comedic_confidence": 7
+      },
+      "timestamp": "2026-01-27T21:42:22.128621"
+    },
+    {
+      "speaker": "Jim",
+      "text": "You know what, Phil, really? Sometimes I think you overcomplicate things...",
+      "emotional_state": {
+        "pragmatism": 9,
+        "brotherly_concern": 8,
+        "exasperation_tolerance": 3.5,
+        "dry_humor": 7
+      },
+      "brotherly_dynamic": "pragmatic_response",
+      "timestamp": "2026-01-27T21:42:22.128621"
+    },
+    {
+      "speaker": "Phil",
+      "text": "Jim, you've gotta trust me on this one... Seriously!",
+      "emotional_state": {
+        "enthusiasm": 10,
+        "brotherly_affection": 10,
+        "frustration_tolerance": 3,
+        "comedic_confidence": 7
+      },
+      "timestamp": "2026-01-27T21:42:22.128621"
+    },
+    {
+      "speaker": "Jim",
+      "text": "Phil, sometimes the simplest solution is the right one. Occam's Razor, you know, really?",
+      "emotional_state": {
+        "pragmatism": 9,
+        "brotherly_concern": 8,
+        "exasperation_tolerance": 3.5,
+        "dry_humor": 7
+      },
+      "timestamp": "2026-01-27T21:42:22.128621"
+    },
+    {
+      "speaker": "Phil",
+      "text": "That's where you're wrong, Jim! This changes everything!",
+      "emotional_state": {
+        "enthusiasm": 10,
+        "brotherly_affection": 10,
+        "frustration_tolerance": 3,
+        "comedic_confidence": 7
+      },
+      "timestamp": "2026-01-27T21:42:22.128621"
+    },
+    {
+      "speaker": "Jim",
+      "text": "Phil, sometimes the simplest solution is the right one. Occam's Razor, you know?",
+      "emotional_state": {
+        "pragmatism": 9,
+        "brotherly_concern": 8,
+        "exasperation_tolerance": 4,
+        "dry_humor": 7
+      },
+      "timestamp": "2026-01-27T21:42:22.128621"
+    }
+  ],
+  "skg_evolution_data": {
+    "episode_id": "episode_001_full_20min",
+    "extraction_timestamp": "2026-01-27T21:42:24.736675",
+    "conversation_metrics": {
+      "total_exchanges": 6,
+      "speaker_balance_score": 1.0,
+      "humor_density": 1.0,
+      "avg_response_length": 0
+    },
+    "skg_state": {
+      "phil_nodes": 11,
+      "jim_nodes": 11,
+      "phil_patterns": 0,
+      "jim_patterns": 0
+    },
+    "audio_metrics": {
+      "snr_db": 28,
+      "peak_level_dbfs": -3.0,
+      "loudness_lufs": -16.0,
+      "mixing_quality_score": 0.9299999999999999
+    },
+    "user_feedback_pending": true
+  },
+  "validation": {
+    "checked_at": "2026-01-27T21:42:24.739023",
+    "passed": true,
+    "warnings": []
+  }
+}

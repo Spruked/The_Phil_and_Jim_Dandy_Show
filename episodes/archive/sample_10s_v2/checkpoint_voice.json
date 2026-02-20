@@ -1,0 +1,86 @@
+{
+  "audio_segments": [
+    {
+      "exchange_index": 0,
+      "speaker": "Phil",
+      "audio_file": "C:\\Users\\bryan\\The_Dandy_Show\\staging\\4fb12d11-2a84-49e5-9570-4af4427f824f\\audio_segments\\sample_10s_v2_000_phil_voice_66b351ee.wav",
+      "text": "Jim, you've gotta trust me on this one... Seriously!",
+      "duration_estimate": 4.5,
+      "generation_method": "AudioGenerationMethod.PYTTSX3",
+      "generation_timestamp": "2026-01-30T12:10:00.254370",
+      "checksum": "50ef5a60e1d9ce49"
+    },
+    {
+      "exchange_index": 1,
+      "speaker": "Jim",
+      "audio_file": "C:\\Users\\bryan\\The_Dandy_Show\\staging\\4fb12d11-2a84-49e5-9570-4af4427f824f\\audio_segments\\sample_10s_v2_001_jim_voice_0f647d31.wav",
+      "text": "That's one way to look at it. Here's another perspective... You know?",
+      "duration_estimate": 6.0,
+      "generation_method": "AudioGenerationMethod.PYTTSX3",
+      "generation_timestamp": "2026-01-30T12:10:00.356138",
+      "checksum": "6cdfa5aa156820d7"
+    },
+    {
+      "exchange_index": 2,
+      "speaker": "Phil",
+      "audio_file": "C:\\Users\\bryan\\The_Dandy_Show\\staging\\4fb12d11-2a84-49e5-9570-4af4427f824f\\audio_segments\\sample_10s_v2_002_phil_voice_d2830abd.wav",
+      "text": "That's where you're wrong, Jim! This changes everything!",
+      "duration_estimate": 4.0,
+      "generation_method": "AudioGenerationMethod.PYTTSX3",
+      "generation_timestamp": "2026-01-30T12:10:00.452133",
+      "checksum": "cc8b657c934fa7d3"
+    },
+    {
+      "exchange_index": 3,
+      "speaker": "Jim",
+      "audio_file": "C:\\Users\\bryan\\The_Dandy_Show\\staging\\4fb12d11-2a84-49e5-9570-4af4427f824f\\audio_segments\\sample_10s_v2_003_jim_voice_22af03a3.wav",
+      "text": "That's one way to look at it. Here's another perspective...",
+      "duration_estimate": 5.0,
+      "generation_method": "AudioGenerationMethod.PYTTSX3",
+      "generation_timestamp": "2026-01-30T12:10:00.550667",
+      "checksum": "1c401a5dc5d0c4ae"
+    },
+    {
+      "exchange_index": 4,
+      "speaker": "Phil",
+      "audio_file": "C:\\Users\\bryan\\The_Dandy_Show\\staging\\4fb12d11-2a84-49e5-9570-4af4427f824f\\audio_segments\\sample_10s_v2_004_phil_voice_55c0aaaf.wav",
+      "text": "Okay, but have you considered... {creative_solution}? Seriously!",
+      "duration_estimate": 3.5,
+      "generation_method": "AudioGenerationMethod.PYTTSX3",
+      "generation_timestamp": "2026-01-30T12:10:00.660734",
+      "checksum": "3dd3455fee40ee63"
+    },
+    {
+      "exchange_index": 5,
+      "speaker": "Jim",
+      "audio_file": "C:\\Users\\bryan\\The_Dandy_Show\\staging\\4fb12d11-2a84-49e5-9570-4af4427f824f\\audio_segments\\sample_10s_v2_005_jim_voice_cadda4f7.wav",
+      "text": "You make a good point, but have you considered... You know?",
+      "duration_estimate": 5.5,
+      "generation_method": "AudioGenerationMethod.PYTTSX3",
+      "generation_timestamp": "2026-01-30T12:10:00.771927",
+      "checksum": "1ff4d22a1b5d0dfd"
+    }
+  ],
+  "failed_segments": [],
+  "total_estimated_duration": 28.5,
+  "voice_direction_applied": {
+    "Phil": {
+      "rate": 300,
+      "pitch": 120,
+      "volume": 1.0,
+      "emotion": "enthusiastic"
+    },
+    "Jim": {
+      "rate": 87,
+      "pitch": 83,
+      "volume": 0.8,
+      "emotion": "measured"
+    },
+    "Bryan": {
+      "rate": 130,
+      "pitch": 95,
+      "volume": 0.85,
+      "emotion": "authoritative"
+    }
+  }
+}

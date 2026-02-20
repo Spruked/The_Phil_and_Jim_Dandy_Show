@@ -1,0 +1,59 @@
+{
+  "conversation_transcript": [
+    {
+      "speaker": "Phil",
+      "text": "Welcome to the show about Browser Testing and Web Development!",
+      "emotional_state": {
+        "enthusiasm": 8
+      }
+    },
+    {
+      "speaker": "Jim",
+      "text": "Yes, let's dive into the technical details.",
+      "emotional_state": {
+        "pragmatism": 9
+      }
+    }
+  ],
+  "flow_analysis": {
+    "total_exchanges": 2,
+    "speaker_distribution": {
+      "Phil": 1,
+      "Jim": 1,
+      "Unknown": 0
+    },
+    "emotional_arc": [
+      {
+        "exchange": 0,
+        "speaker": "Phil",
+        "state": {
+          "enthusiasm": 8
+        }
+      },
+      {
+        "exchange": 1,
+        "speaker": "Jim",
+        "state": {
+          "pragmatism": 9
+        }
+      }
+    ],
+    "avg_response_length": 52.5,
+    "interruption_patterns": []
+  },
+  "humor_peaks": [
+    {
+      "exchange_index": 1,
+      "speaker": "Jim",
+      "factors": [
+        "topical_humor"
+      ],
+      "preview": "Yes, let's dive into the technical details."
+    }
+  ],
+  "quality_metrics": {
+    "exchange_count": 2,
+    "humor_density": 0.5,
+    "speaker_balance": 1.0
+  }
+}

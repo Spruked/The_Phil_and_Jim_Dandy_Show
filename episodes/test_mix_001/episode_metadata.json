@@ -1,0 +1,60 @@
+{
+  "episode_id": "test_mix_001",
+  "title": "The Phil and Jim Dandy Show - Testing Audio Mixing",
+  "topic": "Testing Audio Mixing",
+  "created_at": "2026-01-27T22:14:27.412535",
+  "version": "2.1.0",
+  "correlation_id": "c555e801",
+  "audio_files": [
+    "C:\\Users\\bryan\\The_Dandy_Show\\staging\\d9fb4bd4-7e48-4cf8-b616-4f1e764dd0d1\\test_mix_001_final.mp3"
+  ],
+  "audio_metadata": {
+    "format": "mp3",
+    "bitrate": "192k",
+    "duration": 7.068,
+    "mixing_method": "pydub"
+  },
+  "transcript": [
+    {
+      "speaker": "Phil",
+      "text": "Welcome to the show about Testing Audio Mixing!",
+      "emotional_state": {
+        "enthusiasm": 8
+      }
+    },
+    {
+      "speaker": "Jim",
+      "text": "Yes, let's dive into the technical details.",
+      "emotional_state": {
+        "pragmatism": 9
+      }
+    }
+  ],
+  "quality_metrics": {
+    "exchange_count": 2,
+    "humor_density": 0.5,
+    "speaker_balance": 1.0
+  },
+  "learning_data": {
+    "episode_id": "test_mix_001",
+    "timestamp": "2026-01-27T22:14:27.412535",
+    "conversation_metrics": {
+      "exchange_count": 2,
+      "humor_density": 0.5,
+      "speaker_balance": 1.0
+    },
+    "skg_state": {
+      "phil_nodes": 0,
+      "jim_nodes": 0
+    },
+    "audio_metrics": {
+      "format": "mp3",
+      "mixing_method": "pydub"
+    }
+  },
+  "validation": {
+    "checked_at": "2026-01-27T22:14:27.413536",
+    "passed": true,
+    "correlation_id": "c555e801"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "episode_theme": "Welcome to The Dandy Show - AI Podcasting Sample",
+  "brother_moods": {
+    "phil": "enthusiastic",
+    "jim": "measured"
+  },
+  "target_audience": "general",
+  "banter_intensity": "medium",
+  "estimated_exchanges": 0,
+  "key_points_to_cover": [
+    "Introduction of hosts Phil, Jim, and Bryan",
+    "Discussion of AI in podcasting",
+    "Future of content creation"
+  ],
+  "user_feature_info": null,
+  "timestamp": "2026-01-30T12:07:20.616740"
+}

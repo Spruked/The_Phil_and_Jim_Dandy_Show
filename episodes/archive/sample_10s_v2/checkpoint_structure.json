@@ -1,0 +1,187 @@
+{
+  "conversation_transcript": [
+    {
+      "speaker": "Phil",
+      "text": "Jim, you've gotta trust me on this one... Seriously!",
+      "emotional_state": {
+        "enthusiasm": 10,
+        "brotherly_affection": 10,
+        "frustration_tolerance": 3,
+        "comedic_confidence": 7
+      },
+      "timestamp": "2026-01-30T12:09:54.220503"
+    },
+    {
+      "speaker": "Jim",
+      "text": "That's one way to look at it. Here's another perspective... You know?",
+      "emotional_state": {
+        "pragmatism": 9,
+        "exasperation_tolerance": 4,
+        "brotherly_affection": 8,
+        "skepticism": 7
+      },
+      "brotherly_dynamic": "neutral",
+      "timestamp": "2026-01-30T12:09:54.220503"
+    },
+    {
+      "speaker": "Phil",
+      "text": "That's where you're wrong, Jim! This changes everything!",
+      "emotional_state": {
+        "enthusiasm": 10,
+        "brotherly_affection": 10,
+        "frustration_tolerance": 3,
+        "comedic_confidence": 7
+      },
+      "timestamp": "2026-01-30T12:09:54.220503"
+    },
+    {
+      "speaker": "Jim",
+      "text": "That's one way to look at it. Here's another perspective...",
+      "emotional_state": {
+        "pragmatism": 9,
+        "exasperation_tolerance": 4,
+        "brotherly_affection": 8,
+        "skepticism": 7
+      },
+      "timestamp": "2026-01-30T12:09:54.220503"
+    },
+    {
+      "speaker": "Phil",
+      "text": "Okay, but have you considered... {creative_solution}? Seriously!",
+      "emotional_state": {
+        "enthusiasm": 10,
+        "brotherly_affection": 9,
+        "frustration_tolerance": 3,
+        "comedic_confidence": 7
+      },
+      "timestamp": "2026-01-30T12:09:54.220503"
+    },
+    {
+      "speaker": "Jim",
+      "text": "You make a good point, but have you considered... You know?",
+      "emotional_state": {
+        "pragmatism": 9,
+        "exasperation_tolerance": 4,
+        "brotherly_affection": 8,
+        "skepticism": 8
+      },
+      "timestamp": "2026-01-30T12:09:54.220503"
+    }
+  ],
+  "voice_direction": {
+    "Phil": {
+      "rate": 300,
+      "pitch": 120,
+      "volume": 1.0,
+      "emotion": "enthusiastic"
+    },
+    "Jim": {
+      "rate": 87,
+      "pitch": 83,
+      "volume": 0.8,
+      "emotion": "measured"
+    },
+    "Bryan": {
+      "rate": 130,
+      "pitch": 95,
+      "volume": 0.85,
+      "emotion": "authoritative"
+    }
+  },
+  "flow_analysis": {
+    "total_exchanges": 6,
+    "speaker_distribution": {
+      "Phil": 3,
+      "Jim": 3,
+      "Unknown": 0
+    },
+    "emotional_arc": [
+      {
+        "exchange": 0,
+        "speaker": "Phil",
+        "state": {
+          "enthusiasm": 10,
+          "brotherly_affection": 10,
+          "frustration_tolerance": 3,
+          "comedic_confidence": 7
+        }
+      },
+      {
+        "exchange": 1,
+        "speaker": "Jim",
+        "state": {
+          "pragmatism": 9,
+          "exasperation_tolerance": 4,
+          "brotherly_affection": 8,
+          "skepticism": 7
+        }
+      },
+      {
+        "exchange": 2,
+        "speaker": "Phil",
+        "state": {
+          "enthusiasm": 10,
+          "brotherly_affection": 10,
+          "frustration_tolerance": 3,
+          "comedic_confidence": 7
+        }
+      },
+      {
+        "exchange": 3,
+        "speaker": "Jim",
+        "state": {
+          "pragmatism": 9,
+          "exasperation_tolerance": 4,
+          "brotherly_affection": 8,
+          "skepticism": 7
+        }
+      },
+      {
+        "exchange": 4,
+        "speaker": "Phil",
+        "state": {
+          "enthusiasm": 10,
+          "brotherly_affection": 9,
+          "frustration_tolerance": 3,
+          "comedic_confidence": 7
+        }
+      },
+      {
+        "exchange": 5,
+        "speaker": "Jim",
+        "state": {
+          "pragmatism": 9,
+          "exasperation_tolerance": 4,
+          "brotherly_affection": 8,
+          "skepticism": 8
+        }
+      }
+    ],
+    "avg_response_length": 59.833333333333336,
+    "interruption_patterns": []
+  },
+  "humor_peaks": [
+    {
+      "exchange_index": 0,
+      "speaker": "Phil",
+      "factors": [
+        "personal_banter"
+      ],
+      "preview": "Jim, you've gotta trust me on this one... Seriousl..."
+    },
+    {
+      "exchange_index": 2,
+      "speaker": "Phil",
+      "factors": [
+        "high_energy",
+        "personal_banter"
+      ],
+      "preview": "That's where you're wrong, Jim! This changes every..."
+    }
+  ],
+  "quality_metrics": {
+    "exchange_count": 6,
+    "humor_density": 0.3333333333333333,
+    "speaker_balance": 1.0
+  }
+}

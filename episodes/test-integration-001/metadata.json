@@ -1,0 +1,79 @@
+{
+  "episode_id": "test-integration-001",
+  "audio_file": "C:\\Users\\bryan\\The_Dandy_Show\\audio_output\\test-integration-001_broadcast.mp3",
+  "transcript": [
+    {
+      "speaker": "Phil",
+      "text": "Jim, you've gotta trust me on this one... Seriously!",
+      "emotional_state": {
+        "enthusiasm": 10,
+        "brotherly_affection": 10,
+        "frustration_tolerance": 3,
+        "comedic_confidence": 7
+      },
+      "timestamp": "2026-02-19T21:56:11.726656"
+    },
+    {
+      "speaker": "Jim",
+      "text": "That's one way to look at it. Here's another perspective... You know?",
+      "emotional_state": {
+        "pragmatism": 9,
+        "exasperation_tolerance": 4,
+        "brotherly_affection": 8,
+        "skepticism": 7
+      },
+      "brotherly_dynamic": "neutral",
+      "timestamp": "2026-02-19T21:56:11.726656"
+    },
+    {
+      "speaker": "Phil",
+      "text": "Jim, you've gotta trust me on this one... Seriously!",
+      "emotional_state": {
+        "enthusiasm": 10,
+        "brotherly_affection": 10,
+        "frustration_tolerance": 3,
+        "comedic_confidence": 7
+      },
+      "timestamp": "2026-02-19T21:56:11.726656"
+    },
+    {
+      "speaker": "Jim",
+      "text": "You make a good point, but have you considered... You know?",
+      "emotional_state": {
+        "pragmatism": 9,
+        "exasperation_tolerance": 4,
+        "brotherly_affection": 8,
+        "skepticism": 8
+      },
+      "timestamp": "2026-02-19T21:56:11.726656"
+    },
+    {
+      "speaker": "Phil",
+      "text": "Okay, but have you considered... {creative_solution}? Seriously!",
+      "emotional_state": {
+        "enthusiasm": 10,
+        "brotherly_affection": 9,
+        "frustration_tolerance": 3,
+        "comedic_confidence": 7
+      },
+      "timestamp": "2026-02-19T21:56:11.726656"
+    },
+    {
+      "speaker": "Jim",
+      "text": "I hear what you're saying, Phil, but let's think this through... You know?",
+      "emotional_state": {
+        "pragmatism": 9,
+        "exasperation_tolerance": 4,
+        "brotherly_affection": 9,
+        "skepticism": 8
+      },
+      "timestamp": "2026-02-19T21:56:11.726656"
+    }
+  ],
+  "metadata": {
+    "duration": 30.5,
+    "exchanges": 6,
+    "processing": "two_pass_ffmpeg"
+  },
+  "final_file": "C:\\Users\\bryan\\The_Dandy_Show\\episodes\\test-integration-001\\test-integration-001_final.mp3"
+}

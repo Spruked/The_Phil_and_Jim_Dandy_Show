@@ -1,0 +1,18 @@
+{
+  "episode_theme": "Browser Testing and Web Development",
+  "brother_moods": {
+    "phil": "neutral",
+    "jim": "neutral"
+  },
+  "target_audience": "developers",
+  "banter_intensity": "high",
+  "estimated_exchanges": 13,
+  "key_points_to_cover": [
+    "Frontend frameworks",
+    "Backend APIs",
+    "User experience",
+    "Performance optimization"
+  ],
+  "user_feature_info": null,
+  "timestamp": "2026-01-27T22:16:17.845023"
+}

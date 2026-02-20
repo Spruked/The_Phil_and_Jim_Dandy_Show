@@ -3,24 +3,25 @@ import { Terminal, Radio, Save, AlertTriangle, Activity, Database, Play, Setting
 import LiveEpisodeMonitor from './LiveEpisodeMonitor';
 
 const DandyMasterControl = () => {
+  console.log('DandyMasterControl component rendering');
   const [status, setStatus] = useState('IDLE'); // IDLE, PRODUCING, SUCCESS, ERROR
   const [stats, setStats] = useState(null);
   const [currentJob, setCurrentJob] = useState(null);
   const [health, setHealth] = useState(null);
   const [security, setSecurity] = useState(null);
-  const [formData, setFormData] = useState({
-    episode_id: '',
-    topic: '',
-    key_points: [''],
-    intensity: 'medium',
-    target_duration: 1800
-  });
+  const [episodes, setEpisodes] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
 
   // Fetch system stats on load
   useEffect(() => {
-    fetchStats();
-    fetchHealth();
-    fetchSecurity();
+    // Add a small delay to ensure component is mounted
+    const timer = setTimeout(() => {
+      fetchStats();
+      fetchHealth();
+      fetchSecurity();
+      fetchEpisodes();
+      setIsLoading(false);
+    }, 100);
 
     // Set up polling for job status
     const interval = setInterval(() => {
@@ -28,15 +29,21 @@ const DandyMasterControl = () => {
         fetchJobStatus(currentJob.job_id);
       }
       fetchStats();
-    }, 2000);
+      fetchEpisodes(); // Refresh episodes list
+    }, 5000); // Increased interval to reduce load
 
-    return () => clearInterval(interval);
+    return () => {
+      clearTimeout(timer);
+      clearInterval(interval);
+    };
   }, [currentJob]);
 
   const fetchStats = async () => {
     try {
-      const response = await fetch('http://localhost:8000/stats');
+      console.log('Fetching stats from backend...');
+      const response = await fetch('/api/stats');
       const data = await response.json();
+      console.log('Stats fetched:', data);
       setStats(data);
     } catch (error) {
       console.error('Failed to fetch stats:', error);
@@ -45,8 +52,9 @@ const DandyMasterControl = () => {
 
   const fetchHealth = async () => {
     try {
-      const response = await fetch('http://localhost:8000/health');
+      const response = await fetch(`/api/health?t=${Date.now()}`);
       const data = await response.json();
+      console.log('Health fetched:', data.overall_status);
       setHealth(data);
     } catch (error) {
       console.error('Failed to fetch health:', error);
@@ -55,7 +63,7 @@ const DandyMasterControl = () => {
 
   const fetchSecurity = async () => {
     try {
-      const response = await fetch('http://localhost:8000/security');
+      const response = await fetch('/api/security');
       const data = await response.json();
       setSecurity(data);
     } catch (error) {
@@ -63,17 +71,25 @@ const DandyMasterControl = () => {
     }
   };
 
+  const fetchEpisodes = async () => {
+    try {
+      const response = await fetch('/api/library');
+      const data = await response.json();
+      setEpisodes(data.episodes || []);
+    } catch (error) {
+      console.error('Failed to fetch episodes:', error);
+    }
+  };
+
   const fetchJobStatus = async (jobId) => {
     try {
-      const response = await fetch(`http://localhost:8000/jobs/${jobId}`);
+      const response = await fetch(`/api/jobs/${jobId}`);
       const data = await response.json();
-
+      setCurrentJob(data);
       if (data.status === 'completed') {
         setStatus('SUCCESS');
-        setCurrentJob(null);
       } else if (data.status === 'failed') {
         setStatus('ERROR');
-        setCurrentJob(null);
       }
     } catch (error) {
       console.error('Failed to fetch job status:', error);
@@ -81,15 +97,9 @@ const DandyMasterControl = () => {
   };
 
   const runProduction = async () => {
-    if (!formData.topic || !formData.episode_id) {
-      alert('Please fill in topic and episode ID');
-      return;
-    }
-
     setStatus('PRODUCING');
-
     try {
-      const response = await fetch('http://localhost:8000/produce', {
+      const response = await fetch('/api/produce', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -127,8 +137,35 @@ const DandyMasterControl = () => {
     }));
   };
 
+  const [formData, setFormData] = useState({
+    episode_id: '',
+    topic: '',
+    key_points: [''],
+    intensity: 'medium',
+    target_duration: 1800
+  });
+
+  // Show loading screen initially
+  if (isLoading) {
+    return (
+      <div style={{ 
+        display: 'flex', 
+        justifyContent: 'center', 
+        alignItems: 'center', 
+        height: '100vh', 
+        backgroundColor: '#000000', 
+        color: '#ffffff' 
+      }}>
+        <div>
+          <h1>Loading Dandy Show Dashboard...</h1>
+          <p>Initializing system...</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="flex flex-col h-screen bg-broadcast-950 text-white font-mono">
+    <div className="flex flex-col min-h-screen bg-black text-white font-mono overflow-y-auto" style={{ backgroundColor: '#000000', color: '#ffffff' }}>
       {/* Top Navigation Bar */}
       <nav className="h-16 border-b border-broadcast-800 flex items-center px-8 justify-between bg-broadcast-900/50 backdrop-blur-sm">
         <div className="flex items-center gap-3">
@@ -148,10 +185,20 @@ const DandyMasterControl = () => {
             status === 'SUCCESS' ? 'text-green-500' :
             status === 'ERROR' ? 'text-red-500' : 'text-slate-500'
           }`}>{status}</span></span>
+          <button 
+            onClick={() => {
+              setStatus('IDLE');
+              setCurrentJob(null);
+              console.log('Status reset manually');
+            }}
+            className="text-xs text-blue-400 hover:text-blue-300 underline"
+          >
+            Reset
+          </button>
         </div>
       </nav>
 
-      <main className="flex-1 overflow-hidden grid grid-cols-12 gap-0">
+      <main className="flex-1 overflow-hidden grid grid-cols-12 gap-0 min-h-0">
         {/* Left Column: Control Panel */}
         <div className="col-span-4 border-r border-broadcast-800 p-8 overflow-y-auto">
           <h2 className="text-amber-500 font-mono text-sm mb-6 flex items-center gap-2 uppercase tracking-widest">
@@ -280,9 +327,9 @@ const DandyMasterControl = () => {
         </div>
 
         {/* Right Column: Live Feed & Analytics */}
-        <div className="col-span-8 bg-black/40 p-0 flex flex-col">
+        <div className="col-span-8 bg-black/40 p-0 flex flex-col min-h-0">
           {/* Audio Visualizer Mock */}
-          <div className="h-48 border-b border-broadcast-800 bg-broadcast-900/20 flex items-center justify-center relative overflow-hidden">
+          <div className="h-48 border-b border-broadcast-800 bg-broadcast-900/20 flex items-center justify-center relative overflow-hidden flex-shrink-0">
             <div className="absolute inset-0 bg-gradient-to-r from-transparent via-amber-500/10 to-transparent animate-pulse" />
             <div className="text-center">
               <div className="flex justify-center gap-1 mb-4">
@@ -301,7 +348,7 @@ const DandyMasterControl = () => {
             </div>
           </div>
 
-          <div className="flex-1 p-8 overflow-y-auto">
+          <div className="flex-1 p-8 overflow-y-auto min-h-0">
             {/* System Status */}
             <div className="grid grid-cols-3 gap-4 mb-8">
               <div className="bg-broadcast-900 p-4 rounded-lg border border-broadcast-800">
@@ -341,18 +388,66 @@ const DandyMasterControl = () => {
               isActive={status === 'PRODUCING'}
             />
 
-            {/* Security Status */}
-            {security && (
-              <div className="mt-6 p-4 rounded-lg border border-broadcast-800 bg-broadcast-900/50">
-                <div className="flex items-center gap-2 mb-2">
-                  <Settings size={16} className={security.status === 'completed' ? 'text-green-500' : 'text-red-500'} />
-                  <span className="text-xs uppercase text-slate-500">Security Audit</span>
+            {/* Episode Library */}
+            <div className="mt-8">
+              <h3 className="text-amber-500 font-mono text-sm mb-4 flex items-center gap-2 uppercase tracking-widest">
+                <Database size={16}/> Episode Library ({episodes.length})
+              </h3>
+
+              {episodes.length === 0 ? (
+                <div className="bg-broadcast-900 p-8 rounded-lg border border-broadcast-800 text-center">
+                  <div className="text-4xl mb-4">📚</div>
+                  <p className="text-slate-400">No episodes generated yet</p>
+                  <p className="text-xs text-slate-500 mt-2">Create your first episode to see it here</p>
                 </div>
-                <p className={`text-sm ${security.status === 'completed' ? 'text-green-400' : 'text-red-400'}`}>
-                  {security.status === 'completed' ? 'All files verified' : 'Security check failed'}
-                </p>
-              </div>
-            )}
+              ) : (
+                <div className="space-y-3">
+                  {episodes.map((episode) => (
+                    <div key={episode.episode_id} className="bg-broadcast-900 p-4 rounded-lg border border-broadcast-800 hover:border-amber-500/50 transition-colors">
+                      <div className="flex items-center justify-between">
+                        <div className="flex-1">
+                          <div className="flex items-center gap-3 mb-2">
+                            <h4 className="text-amber-400 font-mono font-bold">{episode.episode_id}</h4>
+                            <span className="text-xs bg-green-900/50 text-green-400 px-2 py-1 rounded">
+                              {(episode.audio_size / 1024 / 1024).toFixed(1)} MB
+                            </span>
+                            {episode.has_transcript && (
+                              <span className="text-xs bg-blue-900/50 text-blue-400 px-2 py-1 rounded">
+                                Transcript
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-xs text-slate-500">
+                            Created: {new Date(episode.created * 1000).toLocaleString()}
+                          </p>
+                        </div>
+                        <div className="flex gap-2">
+                          <button
+                            onClick={() => window.open(`/api/audio/${episode.audio_file}`, '_blank')}
+                            className="px-3 py-2 bg-amber-600 hover:bg-amber-500 text-black rounded text-sm font-medium transition-colors flex items-center gap-2"
+                          >
+                            <Play size={14} />
+                            Play
+                          </button>
+                          <button
+                            onClick={() => {
+                              const link = document.createElement('a');
+                              link.href = `/api/audio/${episode.audio_file}`;
+                              link.download = episode.audio_file;
+                              link.click();
+                            }}
+                            className="px-3 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded text-sm font-medium transition-colors flex items-center gap-2"
+                          >
+                            <Save size={14} />
+                            Download
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </main>

@@ -1,0 +1,113 @@
+{
+  "episode_id": "sample_10s",
+  "title": "The Phil and Jim Dandy Show - Welcome to The Dandy Show - AI Podcasting Sample",
+  "topic": "Welcome to The Dandy Show - AI Podcasting Sample",
+  "created_at": "2026-01-30T12:07:29.998180",
+  "version": "2.1.0",
+  "correlation_id": "b09e39ad",
+  "audio_files": [
+    "C:\\Users\\bryan\\The_Dandy_Show\\audio_output\\sample_10s_processed.mp3"
+  ],
+  "audio_metadata": {
+    "format": "mp3",
+    "bitrate": "192k",
+    "duration": 33.08,
+    "mixing_method": "pydub"
+  },
+  "transcript": [
+    {
+      "speaker": "Phil",
+      "text": "Okay, but have you considered... {creative_solution}? Seriously!",
+      "emotional_state": {
+        "enthusiasm": 10,
+        "brotherly_affection": 9,
+        "frustration_tolerance": 3,
+        "comedic_confidence": 7
+      },
+      "timestamp": "2026-01-30T12:07:20.617740"
+    },
+    {
+      "speaker": "Jim",
+      "text": "That's one way to look at it. Here's another perspective...",
+      "emotional_state": {
+        "pragmatism": 9,
+        "exasperation_tolerance": 4,
+        "brotherly_affection": 8,
+        "skepticism": 7
+      },
+      "brotherly_dynamic": "neutral",
+      "timestamp": "2026-01-30T12:07:20.617740"
+    },
+    {
+      "speaker": "Phil",
+      "text": "Jim, you've gotta trust me on this one... Seriously!",
+      "emotional_state": {
+        "enthusiasm": 10,
+        "brotherly_affection": 10,
+        "frustration_tolerance": 3,
+        "comedic_confidence": 7
+      },
+      "timestamp": "2026-01-30T12:07:20.617740"
+    },
+    {
+      "speaker": "Jim",
+      "text": "I hear what you're saying, Phil, but let's think this through... You know?",
+      "emotional_state": {
+        "pragmatism": 9,
+        "exasperation_tolerance": 4,
+        "brotherly_affection": 9,
+        "skepticism": 8
+      },
+      "timestamp": "2026-01-30T12:07:20.617740"
+    },
+    {
+      "speaker": "Phil",
+      "text": "Okay, but have you considered... {creative_solution}? Seriously!",
+      "emotional_state": {
+        "enthusiasm": 10,
+        "brotherly_affection": 9,
+        "frustration_tolerance": 3,
+        "comedic_confidence": 7
+      },
+      "timestamp": "2026-01-30T12:07:20.617740"
+    },
+    {
+      "speaker": "Jim",
+      "text": "I'm with you on the enthusiasm, but let's be practical.",
+      "emotional_state": {
+        "pragmatism": 10,
+        "exasperation_tolerance": 4,
+        "brotherly_affection": 8,
+        "skepticism": 8
+      },
+      "timestamp": "2026-01-30T12:07:20.617740"
+    }
+  ],
+  "quality_metrics": {
+    "exchange_count": 6,
+    "humor_density": 0.3333333333333333,
+    "speaker_balance": 1.0
+  },
+  "learning_data": {
+    "episode_id": "sample_10s",
+    "timestamp": "2026-01-30T12:07:29.998180",
+    "conversation_metrics": {
+      "exchange_count": 6,
+      "humor_density": 0.3333333333333333,
+      "speaker_balance": 1.0
+    },
+    "skg_state": {
+      "phil_nodes": 11,
+      "jim_nodes": 9
+    },
+    "audio_metrics": {
+      "format": "mp3",
+      "mixing_method": "pydub"
+    }
+  },
+  "validation": {
+    "checked_at": "2026-01-30T12:07:30.000162",
+    "passed": true,
+    "correlation_id": "b09e39ad"
+  }
+}

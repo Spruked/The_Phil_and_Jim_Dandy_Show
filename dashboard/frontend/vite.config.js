@@ -12,6 +12,19 @@ export default defineConfig({
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/api/, '')
       }
+    },
+    middleware: [
+      (req, res, next) => {
+        if (req.url === '/' || !req.url.includes('.')) {
+          req.url = '/index.html';
+        }
+        next();
+      }
+    ]
+  },
+  build: {
+    rollupOptions: {
+      input: './index.html'
     }
   }
 })

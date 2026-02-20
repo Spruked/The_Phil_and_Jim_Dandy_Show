@@ -1,0 +1,20 @@
+{
+  "episode_id": "test_final_2",
+  "audio_file": "C:\\Users\\bryan\\The_Dandy_Show\\audio_output\\test_final_2_broadcast.mp3",
+  "transcript": [
+    {
+      "speaker": "Phil",
+      "text": "Welcome to the Dandy Show! Today: Final Test 2"
+    },
+    {
+      "speaker": "Jim",
+      "text": "Let's explore Final Test 2 with some common sense."
+    }
+  ],
+  "metadata": {
+    "duration": 9.0,
+    "exchanges": 2,
+    "processing": "two_pass_ffmpeg"
+  },
+  "final_file": "C:\\Users\\bryan\\The_Dandy_Show\\episodes\\test_final_2\\test_final_2_final.mp3"
+}

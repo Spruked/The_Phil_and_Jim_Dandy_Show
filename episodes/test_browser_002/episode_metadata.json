@@ -1,0 +1,60 @@
+{
+  "episode_id": "test_browser_002",
+  "title": "The Phil and Jim Dandy Show - Browser Testing and Web Development",
+  "topic": "Browser Testing and Web Development",
+  "created_at": "2026-01-27T22:16:18.434719",
+  "version": "2.1.0",
+  "correlation_id": "295057ba",
+  "audio_files": [
+    "C:\\Users\\bryan\\The_Dandy_Show\\staging\\77904d13-35da-40a7-ab2f-a18978df9af8\\test_browser_002_final.mp3"
+  ],
+  "audio_metadata": {
+    "format": "mp3",
+    "bitrate": "192k",
+    "duration": 7.615,
+    "mixing_method": "pydub"
+  },
+  "transcript": [
+    {
+      "speaker": "Phil",
+      "text": "Welcome to the show about Browser Testing and Web Development!",
+      "emotional_state": {
+        "enthusiasm": 8
+      }
+    },
+    {
+      "speaker": "Jim",
+      "text": "Yes, let's dive into the technical details.",
+      "emotional_state": {
+        "pragmatism": 9
+      }
+    }
+  ],
+  "quality_metrics": {
+    "exchange_count": 2,
+    "humor_density": 0.5,
+    "speaker_balance": 1.0
+  },
+  "learning_data": {
+    "episode_id": "test_browser_002",
+    "timestamp": "2026-01-27T22:16:18.434719",
+    "conversation_metrics": {
+      "exchange_count": 2,
+      "humor_density": 0.5,
+      "speaker_balance": 1.0
+    },
+    "skg_state": {
+      "phil_nodes": 0,
+      "jim_nodes": 0
+    },
+    "audio_metrics": {
+      "format": "mp3",
+      "mixing_method": "pydub"
+    }
+  },
+  "validation": {
+    "checked_at": "2026-01-27T22:16:18.435850",
+    "passed": true,
+    "correlation_id": "295057ba"
+  }
+}

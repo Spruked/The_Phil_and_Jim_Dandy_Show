@@ -1,0 +1,20 @@
+{
+  "episode_id": "ep+345_ethics",
+  "audio_file": "C:\\Users\\bryan\\The_Dandy_Show\\audio_output\\ep+345_ethics_broadcast.mp3",
+  "transcript": [
+    {
+      "speaker": "Phil",
+      "text": "Welcome to the Dandy Show! Today: Ai_debate"
+    },
+    {
+      "speaker": "Jim",
+      "text": "Let's explore Ai_debate with some common sense."
+    }
+  ],
+  "metadata": {
+    "duration": 7.0,
+    "exchanges": 2,
+    "processing": "two_pass_ffmpeg"
+  },
+  "final_file": "C:\\Users\\bryan\\The_Dandy_Show\\episodes\\ep+345_ethics\\ep+345_ethics_final.mp3"
+}

@@ -1,0 +1,26 @@
+{
+  "audio_segments": [
+    {
+      "exchange_index": 0,
+      "speaker": "Phil",
+      "audio_file": "C:\\Users\\bryan\\The_Dandy_Show\\staging\\77904d13-35da-40a7-ab2f-a18978df9af8\\audio_segments\\test_browser_002_000_phil_standard_95be30eb.wav",
+      "text": "Welcome to the show about Browser Testing and Web Development!",
+      "duration_estimate": 5.0,
+      "generation_method": "AudioGenerationMethod.PYTTSX3",
+      "generation_timestamp": "2026-01-27T22:16:18.174668",
+      "checksum": "d9f0e844b47e9b2b"
+    },
+    {
+      "exchange_index": 1,
+      "speaker": "Jim",
+      "audio_file": "C:\\Users\\bryan\\The_Dandy_Show\\staging\\77904d13-35da-40a7-ab2f-a18978df9af8\\audio_segments\\test_browser_002_001_jim_standard_0cea68c6.wav",
+      "text": "Yes, let's dive into the technical details.",
+      "duration_estimate": 3.5,
+      "generation_method": "AudioGenerationMethod.PYTTSX3",
+      "generation_timestamp": "2026-01-27T22:16:18.308712",
+      "checksum": "3e68629c8c0e0054"
+    }
+  ],
+  "failed_segments": [],
+  "total_estimated_duration": 8.5
+}

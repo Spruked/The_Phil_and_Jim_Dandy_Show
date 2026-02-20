@@ -1,0 +1,113 @@
+{
+  "episode_id": "ep_002_GOAT",
+  "title": "The Phil and Jim Dandy Show - GOAT_Why_Why_Now",
+  "topic": "GOAT_Why_Why_Now",
+  "created_at": "2026-01-30T11:19:24.756840",
+  "version": "2.1.0",
+  "correlation_id": "983bfe8d",
+  "audio_files": [
+    "C:\\Users\\bryan\\The_Dandy_Show\\staging\\07993464-de4a-498a-bdc5-c7f7e32aa40d\\ep_002_GOAT_final.mp3"
+  ],
+  "audio_metadata": {
+    "format": "mp3",
+    "bitrate": "192k",
+    "duration": 33.515,
+    "mixing_method": "pydub"
+  },
+  "transcript": [
+    {
+      "speaker": "Phil",
+      "text": "Okay, but have you considered... {creative_solution}?",
+      "emotional_state": {
+        "enthusiasm": 8,
+        "brotherly_affection": 9,
+        "frustration_tolerance": 3,
+        "comedic_confidence": 7
+      },
+      "timestamp": "2026-01-30T11:19:23.679285"
+    },
+    {
+      "speaker": "Jim",
+      "text": "I'm with you on the enthusiasm, but let's be practical.",
+      "emotional_state": {
+        "pragmatism": 10,
+        "exasperation_tolerance": 4,
+        "brotherly_affection": 8,
+        "skepticism": 8
+      },
+      "brotherly_dynamic": "neutral",
+      "timestamp": "2026-01-30T11:19:23.679285"
+    },
+    {
+      "speaker": "Phil",
+      "text": "You know what, Jim? I think we're looking at this from the wrong angle entirely!",
+      "emotional_state": {
+        "enthusiasm": 10,
+        "brotherly_affection": 10,
+        "frustration_tolerance": 3,
+        "comedic_confidence": 7
+      },
+      "timestamp": "2026-01-30T11:19:23.680289"
+    },
+    {
+      "speaker": "Jim",
+      "text": "I hear what you're saying, Phil, but let's think this through...",
+      "emotional_state": {
+        "pragmatism": 9,
+        "exasperation_tolerance": 4,
+        "brotherly_affection": 9,
+        "skepticism": 8
+      },
+      "timestamp": "2026-01-30T11:19:23.680289"
+    },
+    {
+      "speaker": "Phil",
+      "text": "You know what, Jim? I think we're looking at this from the wrong angle entirely!",
+      "emotional_state": {
+        "enthusiasm": 10,
+        "brotherly_affection": 10,
+        "frustration_tolerance": 3,
+        "comedic_confidence": 7
+      },
+      "timestamp": "2026-01-30T11:19:23.680289"
+    },
+    {
+      "speaker": "Jim",
+      "text": "You make a good point, but have you considered... You know?",
+      "emotional_state": {
+        "pragmatism": 9,
+        "exasperation_tolerance": 4,
+        "brotherly_affection": 8,
+        "skepticism": 8
+      },
+      "timestamp": "2026-01-30T11:19:23.680289"
+    }
+  ],
+  "quality_metrics": {
+    "exchange_count": 6,
+    "humor_density": 0.5,
+    "speaker_balance": 1.0
+  },
+  "learning_data": {
+    "episode_id": "ep_002_GOAT",
+    "timestamp": "2026-01-30T11:19:24.756840",
+    "conversation_metrics": {
+      "exchange_count": 6,
+      "humor_density": 0.5,
+      "speaker_balance": 1.0
+    },
+    "skg_state": {
+      "phil_nodes": 11,
+      "jim_nodes": 9
+    },
+    "audio_metrics": {
+      "format": "mp3",
+      "mixing_method": "pydub"
+    }
+  },
+  "validation": {
+    "checked_at": "2026-01-30T11:19:24.757840",
+    "passed": true,
+    "correlation_id": "983bfe8d"
+  }
+}

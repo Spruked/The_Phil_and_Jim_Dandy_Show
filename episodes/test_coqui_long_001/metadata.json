@@ -1,0 +1,20 @@
+{
+  "episode_id": "test_coqui_long_001",
+  "audio_file": "C:\\Users\\bryan\\The_Dandy_Show\\audio_output\\test_coqui_long_001_broadcast.mp3",
+  "transcript": [
+    {
+      "speaker": "Phil",
+      "text": "Welcome to the Dandy Show! Today: Deep dive into artificial intelligence and machine learning"
+    },
+    {
+      "speaker": "Jim",
+      "text": "Let's explore Deep dive into artificial intelligence and machine learning with some common sense."
+    }
+  ],
+  "metadata": {
+    "duration": 14.0,
+    "exchanges": 2,
+    "processing": "two_pass_ffmpeg"
+  },
+  "final_file": "C:\\Users\\bryan\\The_Dandy_Show\\episodes\\test_coqui_long_001\\test_coqui_long_001_final.mp3"
+}

@@ -1,0 +1,26 @@
+{
+  "audio_segments": [
+    {
+      "exchange_index": 0,
+      "speaker": "Phil",
+      "audio_file": "C:\\Users\\bryan\\The_Dandy_Show\\staging\\d9fb4bd4-7e48-4cf8-b616-4f1e764dd0d1\\audio_segments\\test_mix_001_000_phil_standard_9ee12e2f.wav",
+      "text": "Welcome to the show about Testing Audio Mixing!",
+      "duration_estimate": 4.0,
+      "generation_method": "AudioGenerationMethod.PYTTSX3",
+      "generation_timestamp": "2026-01-27T22:14:27.158923",
+      "checksum": "340f5cc99eb469b2"
+    },
+    {
+      "exchange_index": 1,
+      "speaker": "Jim",
+      "audio_file": "C:\\Users\\bryan\\The_Dandy_Show\\staging\\d9fb4bd4-7e48-4cf8-b616-4f1e764dd0d1\\audio_segments\\test_mix_001_001_jim_standard_0cea68c6.wav",
+      "text": "Yes, let's dive into the technical details.",
+      "duration_estimate": 3.5,
+      "generation_method": "AudioGenerationMethod.PYTTSX3",
+      "generation_timestamp": "2026-01-27T22:14:27.300824",
+      "checksum": "3e68629c8c0e0054"
+    }
+  ],
+  "failed_segments": [],
+  "total_estimated_duration": 7.5
+}

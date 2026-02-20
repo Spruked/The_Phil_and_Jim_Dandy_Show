@@ -1,0 +1,17 @@
+{
+  "episode_theme": "Testing voice speed adjustments",
+  "brother_moods": {
+    "phil": "enthusiastic",
+    "jim": "measured"
+  },
+  "target_audience": "general",
+  "banter_intensity": "medium",
+  "estimated_exchanges": 0,
+  "key_points_to_cover": [
+    "Phil faster",
+    "Jim slower",
+    "Bryan consistent"
+  ],
+  "user_feature_info": null,
+  "timestamp": "2026-01-30T12:09:54.219504"
+}
